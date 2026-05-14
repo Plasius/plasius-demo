@@ -121,6 +121,32 @@ async def run_analysis(ticker: str, db: Session = Depends(get_db)):
         fs = db.query(FilingSummary).filter_by(accession_number=filing.accession_number).first()
         if fs:
             filing_summary = fs.summary
+        else:
+            # No summary yet — generate one now so the bull/bear has full context
+            from backend.services.edgar_client import get_company_cik, get_filing_document_text
+            from backend.services.gemini_client import summarize_filing
+            try:
+                cik = await get_company_cik(ticker)
+                if cik:
+                    text = await get_filing_document_text(filing.accession_number, cik)
+                    if text:
+                        summary_result = await summarize_filing(text, ticker, filing.form_type)
+                        if summary_result:
+                            new_fs = FilingSummary(
+                                accession_number=filing.accession_number,
+                                ticker=ticker,
+                                form_type=filing.form_type,
+                                summary=summary_result.get("summary", ""),
+                                key_risks=str(summary_result.get("key_risks", [])),
+                                revenue_trend=summary_result.get("revenue_trend", ""),
+                                guidance=summary_result.get("guidance", ""),
+                                investment_relevance=summary_result.get("investment_relevance", ""),
+                            )
+                            db.add(new_fs)
+                            db.commit()
+                            filing_summary = new_fs.summary
+            except Exception as e:
+                logger.warning("Could not generate filing summary for %s: %s", ticker, e)
 
     trend_desc = _build_trend_desc(stock)
 
