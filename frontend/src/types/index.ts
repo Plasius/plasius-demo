@@ -65,22 +65,17 @@ export interface Alert {
   dismissed: boolean
 }
 
-export interface EarningsEvent {
-  ticker: string
-  report_date: string
-  release_time: string
-  estimate_eps: number
-  fiscal_quarter: string
-}
-
-export interface FOMCEvent {
-  meeting_date: string
+export interface MacroEvent {
+  id: number
+  event_date: string
+  event_type: 'fomc' | 'fomc_minutes' | 'cpi' | 'ppi' | 'nfp' | 'pce' | 'gdp' | 'retail_sales'
+  title: string
   description: string
+  impact: 'high' | 'medium'
 }
 
 export interface EventsData {
-  earnings: EarningsEvent[]
-  fomc: FOMCEvent[]
+  events: MacroEvent[]
 }
 
 export interface Filing {

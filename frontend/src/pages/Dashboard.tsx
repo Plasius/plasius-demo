@@ -19,7 +19,7 @@ const REC_TABS = [
 export default function Dashboard() {
   const navigate = useNavigate()
   const [recs, setRecs] = useState<Recommendation[]>([])
-  const [events, setEvents] = useState<EventsData>({ earnings: [], fomc: [] })
+  const [events, setEvents] = useState<EventsData>({ events: [] })
   const [status, setStatus] = useState<StatusData | null>(null)
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState<string>('')

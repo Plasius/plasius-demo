@@ -39,9 +39,11 @@ async def lifespan(app: FastAPI):
     from backend.jobs.fetch_fundamentals import fetch_fundamentals_job
     from backend.jobs.compute_scores import compute_scores_job
     from backend.jobs.seed_fomc import seed_fomc_dates
+    from backend.jobs.seed_macro_events import seed_macro_events
     import asyncio
 
-    seed_fomc_dates()  # idempotent — only inserts missing rows
+    seed_fomc_dates()    # idempotent — only inserts missing rows
+    seed_macro_events()  # idempotent — CPI, NFP, PCE, PPI, GDP, FOMC Minutes
 
     async def _startup_pipeline():
         if stock_count == 0:

@@ -37,7 +37,7 @@ def get_db():
 
 def init_db():
     from backend.models import stock, fundamentals, news, filings, events, scores  # noqa: F401
-    Base.metadata.create_all(bind=engine)
+    Base.metadata.create_all(bind=engine)  # creates macro_events table if missing
     _run_migrations()
 
 

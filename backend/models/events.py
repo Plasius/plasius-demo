@@ -25,6 +25,21 @@ class FOMCEvent(Base):
     description: Mapped[str] = mapped_column(String(200), default="FOMC Rate Decision")
 
 
+class MacroEvent(Base):
+    """
+    Macro-economic events that move markets broadly:
+    CPI, PPI, NFP (jobs), PCE, GDP, FOMC Minutes, Retail Sales, etc.
+    """
+    __tablename__ = "macro_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    event_date: Mapped[date] = mapped_column(Date, index=True)
+    event_type: Mapped[str] = mapped_column(String(30))   # cpi, ppi, nfp, pce, gdp, fomc_minutes, retail_sales
+    title: Mapped[str] = mapped_column(String(200))       # "CPI — May 2026"
+    description: Mapped[str] = mapped_column(String(400), default="")
+    impact: Mapped[str] = mapped_column(String(10), default="high")  # high | medium
+
+
 class AlertBanner(Base):
     __tablename__ = "alert_banners"
 
