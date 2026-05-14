@@ -74,9 +74,19 @@ def score_label(composite: float) -> str:
     return "not_recommended"
 
 
+BATCH_SIZE = 50  # process N stocks at a time to stay within RAM on small instances
+
+
 def score_all(db: Session) -> int:
-    """Score every stock in the universe. Returns count of scored stocks."""
-    stocks = db.query(Stock).filter_by(excluded=False).all()
+    """Score every stock in the universe. Returns count of scored stocks.
+
+    Processes in batches to avoid loading all price bars into RAM at once.
+    On a t4g.small (1.8 GB) with 500K+ price bars, loading everything at once
+    causes OOM; batching keeps peak usage well under 400 MB.
+    """
+    from sqlalchemy import func as sqlfunc
+    from backend.models.stock import PriceBar
+
     upcoming_tickers = {
         e.ticker for e in db.query(EarningsEvent).filter(
             EarningsEvent.report_date >= date.today(),
@@ -84,51 +94,95 @@ def score_all(db: Session) -> int:
         ).all()
     }
 
+    # Pre-load bar counts so we can skip under-200 stocks without fetching bars
+    bar_counts = {
+        ticker: cnt for ticker, cnt in
+        db.query(PriceBar.ticker, sqlfunc.count(PriceBar.id))
+        .group_by(PriceBar.ticker)
+        .all()
+    }
+
+    tickers = [
+        s.ticker for s in db.query(Stock).filter_by(excluded=False)
+        .with_entities(Stock.ticker).all()
+        if bar_counts.get(s.ticker, 0) >= 200
+    ]
+
     scored = 0
-    for stock in stocks:
-        if not stock.price_bars or len(stock.price_bars) < 200:
-            continue
+    for i in range(0, len(tickers), BATCH_SIZE):
+        batch_tickers = tickers[i:i + BATCH_SIZE]
 
-        df = build_ohlcv_df(stock.price_bars)
-        if df.empty:
-            continue
+        # Load everything needed for this batch in 4 queries
+        stocks_map = {
+            s.ticker: s for s in
+            db.query(Stock).filter(Stock.ticker.in_(batch_tickers)).all()
+        }
+        bars_map: dict[str, list] = {t: [] for t in batch_tickers}
+        for bar in (
+            db.query(PriceBar)
+            .filter(PriceBar.ticker.in_(batch_tickers))
+            .order_by(PriceBar.bar_date.asc())
+            .all()
+        ):
+            bars_map[bar.ticker].append(bar)
 
-        tech = compute_trend_score(df["close"])
+        funds_map = {
+            f.ticker: f for f in
+            db.query(FundamentalData).filter(FundamentalData.ticker.in_(batch_tickers)).all()
+        }
+        snaps_map = {
+            s.ticker: s for s in
+            db.query(SMASnapshot).filter(SMASnapshot.ticker.in_(batch_tickers)).all()
+        }
 
-        # Update SMA snapshot
-        snap = db.query(SMASnapshot).filter_by(ticker=stock.ticker).first()
-        if snap is None:
-            snap = SMASnapshot(ticker=stock.ticker)
-            db.add(snap)
-        snap.sma50_current = tech["sma50"]
-        snap.sma200_current = tech["sma200"]
-        snap.sma50_slope_63d = tech["sma50_slope_63d"]
-        snap.is_trending_up = tech["is_trending_up"]
-        snap.golden_cross = tech["golden_cross"]
-        snap.trend_score = tech["trend_score"]
+        for ticker in batch_tickers:
+            bars = bars_map.get(ticker, [])
+            if len(bars) < 200:
+                continue
+            stock = stocks_map.get(ticker)
+            if not stock:
+                continue
 
-        fund = db.query(FundamentalData).filter_by(ticker=stock.ticker).first()
-        if fund is None:
-            # No fundamentals yet — use neutral valuation so trend still drives ranking
-            val_score, overvalued = 0.5, False
-        else:
-            sector_pe, sector_ps = _get_sector_medians(stock.sector, db)
-            val_score, overvalued = compute_valuation_score(fund.pe_ttm, fund.ps_ttm, sector_pe, sector_ps)
+            df = build_ohlcv_df(bars)
+            if df.empty:
+                continue
 
-        has_earnings = stock.ticker in upcoming_tickers
-        composite = compute_composite_score(tech["trend_score"], val_score, overvalued, has_earnings)
+            tech = compute_trend_score(df["close"])
 
-        rec = db.query(RecommendationScore).filter_by(ticker=stock.ticker).first()
-        if rec is None:
-            rec = RecommendationScore(ticker=stock.ticker)
-            db.add(rec)
-        rec.trend_score = tech["trend_score"]
-        rec.valuation_score = val_score
-        rec.composite_score = composite
-        rec.is_overvalued = overvalued
-        rec.recommendation = score_label(composite)
-        rec.has_upcoming_earnings = has_earnings
-        scored += 1
+            snap = snaps_map.get(ticker)
+            if snap is None:
+                snap = SMASnapshot(ticker=ticker)
+                db.add(snap)
+                snaps_map[ticker] = snap
+            snap.sma50_current  = tech["sma50"]
+            snap.sma200_current = tech["sma200"]
+            snap.sma50_slope_63d = tech["sma50_slope_63d"]
+            snap.is_trending_up = tech["is_trending_up"]
+            snap.golden_cross   = tech["golden_cross"]
+            snap.trend_score    = tech["trend_score"]
 
-    db.commit()
+            fund = funds_map.get(ticker)
+            if fund is None:
+                val_score, overvalued = 0.5, False
+            else:
+                sector_pe, sector_ps = _get_sector_medians(stock.sector, db)
+                val_score, overvalued = compute_valuation_score(fund.pe_ttm, fund.ps_ttm, sector_pe, sector_ps)
+
+            has_earnings = ticker in upcoming_tickers
+            composite = compute_composite_score(tech["trend_score"], val_score, overvalued, has_earnings)
+
+            rec = db.query(RecommendationScore).filter_by(ticker=ticker).first()
+            if rec is None:
+                rec = RecommendationScore(ticker=ticker)
+                db.add(rec)
+            rec.trend_score     = tech["trend_score"]
+            rec.valuation_score = val_score
+            rec.composite_score = composite
+            rec.is_overvalued   = overvalued
+            rec.recommendation  = score_label(composite)
+            rec.has_upcoming_earnings = has_earnings
+            scored += 1
+
+        db.commit()  # commit each batch — keeps memory tidy
+
     return scored

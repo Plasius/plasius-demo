@@ -1,27 +1,36 @@
-import { TrendingUp, TrendingDown, AlertCircle, Calendar } from 'lucide-react'
+import { TrendingUp, TrendingDown, Calendar, Star } from 'lucide-react'
 import ScoreBadge from './ScoreBadge'
 import type { Recommendation } from '../types'
 
 interface Props {
   rec: Recommendation
   onClick: () => void
+  watchlisted?: boolean
 }
 
-export default function StockCard({ rec, onClick }: Props) {
-  const priceChange = rec.sma50 > rec.sma200 && rec.sma50 > 0
-
+export default function StockCard({ rec, onClick, watchlisted }: Props) {
   return (
     <button
       onClick={onClick}
-      className="w-full rounded-xl border border-slate-800 bg-slate-900/60 p-4 text-left transition-all hover:border-slate-600 hover:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/50"
+      className={`w-full rounded-xl border p-4 text-left transition-all hover:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500/50 ${
+        watchlisted
+          ? 'border-indigo-800/60 bg-indigo-950/20 hover:border-indigo-700/60'
+          : 'border-slate-800 bg-slate-900/60 hover:border-slate-600'
+      }`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <span className="text-base font-bold text-white">{rec.ticker}</span>
+            {watchlisted && (
+              <span className="flex items-center gap-1 rounded bg-indigo-500/15 px-1.5 py-0.5 text-xs font-semibold text-indigo-400 border border-indigo-500/25">
+                <Star size={9} />
+                Watching
+              </span>
+            )}
             {rec.is_overvalued && (
               <span className="rounded bg-orange-500/20 px-1.5 py-0.5 text-xs font-semibold text-orange-400 border border-orange-500/30">
-                OVERVALUED
+                Overvalued
               </span>
             )}
             {rec.has_upcoming_earnings && (
@@ -32,7 +41,7 @@ export default function StockCard({ rec, onClick }: Props) {
             )}
           </div>
           <p className="mt-0.5 truncate text-sm text-slate-400">{rec.name}</p>
-          <p className="text-xs text-slate-500">{rec.sector}</p>
+          <p className="truncate text-xs text-slate-500">{rec.industry || rec.sector}</p>
         </div>
         <ScoreBadge score={rec.composite_score} recommendation={rec.recommendation} />
       </div>

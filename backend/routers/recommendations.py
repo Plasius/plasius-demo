@@ -33,6 +33,8 @@ def _build_result(
         ticker=score.ticker,
         name=stock.name,
         sector=stock.sector,
+        industry=stock.industry,
+        in_watchlist=stock.in_watchlist,
         composite_score=score.composite_score,
         trend_score=score.trend_score,
         valuation_score=score.valuation_score,
@@ -66,6 +68,7 @@ def get_recommendation(ticker: str, db: Session = Depends(get_db)):
 def get_recommendations(
     limit: int = Query(default=30, le=100),
     min_score: float = Query(default=0.0),
+    recommendation: str | None = Query(default=None),
     db: Session = Depends(get_db),
 ):
     # Watchlist stocks always appear first, regardless of score
@@ -79,13 +82,14 @@ def get_recommendations(
         .all()
     ) if watchlist_tickers else []
 
+    q = db.query(RecommendationScore).filter(
+        RecommendationScore.composite_score >= min_score,
+        RecommendationScore.ticker.notin_(watchlist_tickers),
+    )
+    if recommendation:
+        q = q.filter(RecommendationScore.recommendation == recommendation)
     regular_scores = (
-        db.query(RecommendationScore)
-        .filter(
-            RecommendationScore.composite_score >= min_score,
-            RecommendationScore.ticker.notin_(watchlist_tickers),
-        )
-        .order_by(RecommendationScore.composite_score.desc())
+        q.order_by(RecommendationScore.composite_score.desc())
         .limit(limit)
         .all()
     )

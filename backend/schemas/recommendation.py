@@ -6,6 +6,8 @@ class RecommendationSchema(BaseModel):
     ticker: str
     name: str
     sector: str
+    industry: str
+    in_watchlist: bool
     composite_score: float
     trend_score: float
     valuation_score: float

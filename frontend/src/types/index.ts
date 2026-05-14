@@ -2,6 +2,8 @@ export interface Recommendation {
   ticker: string
   name: string
   sector: string
+  industry: string
+  in_watchlist: boolean
   composite_score: number
   trend_score: number
   valuation_score: number

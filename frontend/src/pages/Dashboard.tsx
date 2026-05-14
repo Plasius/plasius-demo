@@ -27,29 +27,40 @@ export default function Dashboard() {
   const [addingTicker, setAddingTicker] = useState(false)
   const [showEvents, setShowEvents] = useState(false)
 
-  const load = useCallback(async () => {
+  const loadRecs = useCallback(async (tier: string) => {
     setLoading(true)
     try {
-      const [r, e, s] = await Promise.all([
-        fetchRecommendations(50),
-        fetchEvents(30),
-        fetchStatus().catch(() => null),
-      ])
+      const r = await fetchRecommendations(50, tier || undefined)
       setRecs(r)
-      setEvents(e)
-      setStatus(s)
     } finally {
       setLoading(false)
     }
   }, [])
 
-  useEffect(() => {
-    load()
-    const interval = setInterval(load, 5 * 60 * 1000)
-    return () => clearInterval(interval)
-  }, [load])
+  const loadSidebar = useCallback(async () => {
+    const [e, s] = await Promise.all([
+      fetchEvents(60),
+      fetchStatus().catch(() => null),
+    ])
+    setEvents(e)
+    setStatus(s)
+  }, [])
 
-  const filtered = tab ? recs.filter((r) => r.recommendation === tab) : recs
+  // Initial load + periodic refresh
+  useEffect(() => {
+    loadRecs(tab)
+    loadSidebar()
+    const interval = setInterval(() => { loadRecs(tab); loadSidebar() }, 5 * 60 * 1000)
+    return () => clearInterval(interval)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])  // only on mount — tab changes handled below
+
+  // Re-fetch recs when tab changes
+  useEffect(() => {
+    loadRecs(tab)
+  }, [tab, loadRecs])
+
+  const filtered = recs  // already filtered server-side
 
   const handleAddWatchlist = async () => {
     const ticker = watchInput.trim().toUpperCase()
@@ -58,7 +69,7 @@ export default function Dashboard() {
     try {
       await addToWatchlist(ticker)
       setWatchInput('')
-      setTimeout(load, 2000)
+      setTimeout(() => { loadRecs(tab); loadSidebar() }, 2000)
     } catch {
       // silently fail — stock may not exist
     } finally {
@@ -164,14 +175,29 @@ export default function Dashboard() {
             <p className="text-sm text-slate-500">No stocks match this filter yet.</p>
           </div>
         ) : (
-          <div className="flex-1 overflow-y-auto grid grid-cols-1 gap-2 pr-1 sm:grid-cols-2 xl:grid-cols-2">
-            {filtered.map((rec) => (
-              <StockCard
-                key={rec.ticker}
-                rec={rec}
-                onClick={() => navigate(`/stock/${rec.ticker}`)}
-              />
-            ))}
+          <div className="flex-1 overflow-y-auto pr-1 space-y-4">
+            {/* Watchlist — pinned section */}
+            {filtered.some((r) => r.in_watchlist) && (
+              <div>
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Watchlist</p>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {filtered.filter((r) => r.in_watchlist).map((rec) => (
+                    <StockCard key={rec.ticker} rec={rec} onClick={() => navigate(`/stock/${rec.ticker}`)} watchlisted />
+                  ))}
+                </div>
+              </div>
+            )}
+            {/* Ranked opportunities */}
+            {filtered.some((r) => !r.in_watchlist) && (
+              <div>
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Top Opportunities</p>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {filtered.filter((r) => !r.in_watchlist).map((rec) => (
+                    <StockCard key={rec.ticker} rec={rec} onClick={() => navigate(`/stock/${rec.ticker}`)} />
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

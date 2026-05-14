@@ -38,7 +38,10 @@ async def lifespan(app: FastAPI):
     from backend.jobs.fetch_ohlcv import fetch_ohlcv_job
     from backend.jobs.fetch_fundamentals import fetch_fundamentals_job
     from backend.jobs.compute_scores import compute_scores_job
+    from backend.jobs.seed_fomc import seed_fomc_dates
     import asyncio
+
+    seed_fomc_dates()  # idempotent — only inserts missing rows
 
     async def _startup_pipeline():
         if stock_count == 0:

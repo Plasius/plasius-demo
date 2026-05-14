@@ -33,7 +33,7 @@ class EventsResponse(BaseModel):
 
 
 @router.get("", response_model=EventsResponse)
-def get_events(days_ahead: int = Query(default=30, le=90), db: Session = Depends(get_db)):
+def get_events(days_ahead: int = Query(default=60, le=120), db: Session = Depends(get_db)):
     cutoff = date.today() + timedelta(days=days_ahead)
     earnings = (
         db.query(EarningsEvent)
