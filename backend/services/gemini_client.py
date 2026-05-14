@@ -2,23 +2,24 @@ import json
 import logging
 import re
 
-import google.generativeai as genai
-
 from backend.config import settings
 
 logger = logging.getLogger(__name__)
-MODEL_NAME = "gemini-1.5-flash"
-_model = None
+MODEL_NAME = "gemini-2.5-flash"
+_client = None
 
 
 def configure() -> None:
-    global _model
+    global _client
     if settings.gemini_api_key:
-        genai.configure(api_key=settings.gemini_api_key)
-        _model = genai.GenerativeModel(MODEL_NAME)
+        from google import genai
+        _client = genai.Client(api_key=settings.gemini_api_key)
 
 
 def _parse_json(text: str) -> dict:
+    # Strip markdown fences if present
+    text = re.sub(r"^```(?:json)?\s*", "", text.strip(), flags=re.IGNORECASE)
+    text = re.sub(r"\s*```$", "", text.strip())
     m = re.search(r"\{.*\}", text, re.DOTALL)
     if m:
         try:
@@ -29,7 +30,7 @@ def _parse_json(text: str) -> dict:
 
 
 async def summarize_filing(filing_text: str, ticker: str, form_type: str) -> dict:
-    if _model is None:
+    if _client is None:
         return {}
     prompt = f"""You are a senior equity research analyst covering emerging growth companies.
 Analyze this {form_type} filing for {ticker}.
@@ -47,10 +48,10 @@ Return a JSON object with exactly these keys:
 Respond with valid JSON only, no markdown fences."""
 
     try:
-        response = _model.generate_content(prompt)
+        response = _client.models.generate_content(model=MODEL_NAME, contents=prompt)
         return _parse_json(response.text)
     except Exception as e:
-        logger.error(f"Gemini filing summary failed for {ticker}: {e}")
+        logger.error("Gemini filing summary failed for %s: %s", ticker, e)
         return {}
 
 
@@ -64,21 +65,25 @@ async def generate_bull_bear_analysis(
     ps_ttm: float,
     price_trend: str,
 ) -> dict:
-    if _model is None:
+    if _client is None:
         return {}
-    headlines = "\n".join(f"- {h}" for h in recent_headlines[:8])
+
+    headlines = "\n".join(f"- {h}" for h in recent_headlines[:8]) or "No recent headlines."
+    pe_str = f"{pe_ttm:.1f}" if pe_ttm and pe_ttm > 0 else "N/A"
+    ps_str = f"{ps_ttm:.1f}" if ps_ttm and ps_ttm > 0 else "N/A"
+
     prompt = f"""You are a growth-stock equity analyst covering emerging and less-mainstream US companies.
 Your target reader is a buy-and-hold investor with a 3-6 month horizon who wants to find high-potential
 companies before they become household names. Be direct and insightful — avoid generic commentary.
 
 Stock: {ticker} ({company_name})
 Sector: {sector}
-P/E TTM: {pe_ttm:.1f if pe_ttm else "N/A"}
-P/S TTM: {ps_ttm:.1f if ps_ttm else "N/A"}
+P/E TTM: {pe_str}
+P/S TTM: {ps_str}
 Price trend: {price_trend}
 Recent headlines:
 {headlines}
-Filing summary: {filing_summary}
+Filing summary: {filing_summary or "Not available."}
 
 Return a JSON object with exactly these keys:
 - "bull_case": 150-200 word bull thesis focused on specific growth drivers
@@ -92,8 +97,8 @@ Return a JSON object with exactly these keys:
 Respond with valid JSON only, no markdown fences."""
 
     try:
-        response = _model.generate_content(prompt)
+        response = _client.models.generate_content(model=MODEL_NAME, contents=prompt)
         return _parse_json(response.text)
     except Exception as e:
-        logger.error(f"Gemini bull/bear failed for {ticker}: {e}")
+        logger.error("Gemini bull/bear failed for %s: %s", ticker, e)
         return {}

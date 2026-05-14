@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Brain, TrendingUp, TrendingDown, Loader2 } from 'lucide-react'
+import { Brain, TrendingUp, TrendingDown, Loader2, RefreshCw } from 'lucide-react'
+import { formatDistanceToNow, parseISO } from 'date-fns'
 import type { AIAnalysis } from '../types'
 import { runAnalysis } from '../api/analysis'
 
@@ -26,12 +27,21 @@ export default function AIAnalysisPanel({ ticker, initialAnalysis }: Props) {
       const result = await runAnalysis(ticker)
       setAnalysis(result)
     } catch (e: unknown) {
+      const status = (e as { response?: { status?: number } })?.response?.status
       const msg = (e as { response?: { data?: { detail?: string } } })?.response?.data?.detail
-      setError(msg ?? 'Analysis failed. Check your Gemini API key.')
+      if (status === 429) {
+        setError(msg ?? 'Analysis already run today. Available again in 24h.')
+      } else {
+        setError(msg ?? 'Analysis failed. Check your Gemini API key in the server .env file.')
+      }
     } finally {
       setLoading(false)
     }
   }
+
+  const generatedAgo = analysis?.generated_at
+    ? formatDistanceToNow(parseISO(analysis.generated_at), { addSuffix: true })
+    : null
 
   return (
     <div className="space-y-4">
@@ -39,17 +49,22 @@ export default function AIAnalysisPanel({ ticker, initialAnalysis }: Props) {
         <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-300">
           <Brain size={14} className="text-violet-400" />
           AI Analysis
+          {generatedAgo && (
+            <span className="text-xs font-normal text-slate-500">· {generatedAgo}</span>
+          )}
         </h3>
-        {!analysis && (
-          <button
-            onClick={handleRun}
-            disabled={loading}
-            className="flex items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            {loading ? <Loader2 size={12} className="animate-spin" /> : null}
-            {loading ? 'Analyzing…' : 'Run Analysis'}
-          </button>
-        )}
+        <button
+          onClick={handleRun}
+          disabled={loading}
+          className="flex items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        >
+          {loading
+            ? <><Loader2 size={12} className="animate-spin" /> Analyzing…</>
+            : analysis
+              ? <><RefreshCw size={12} /> Rerun</>
+              : 'Run Analysis'
+          }
+        </button>
       </div>
 
       {error && (
