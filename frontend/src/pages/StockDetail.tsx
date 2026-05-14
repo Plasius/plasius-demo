@@ -62,7 +62,9 @@ export default function StockDetail() {
       setChart(c)
       setNews(n as NewsItem[])
       setFilings(f as Filing[])
-      setRec(rec as Recommendation | null)
+      const r = rec as Recommendation | null
+      setRec(r)
+      setInWatchlist(r?.in_watchlist ?? false)
       setCachedAnalysis(analysis)
       setLoading(false)
     })
