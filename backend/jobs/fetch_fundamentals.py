@@ -17,12 +17,16 @@ def _fetch_yf_info(ticker: str) -> dict:
     """Synchronous yfinance info fetch — run in thread."""
     try:
         info = yf.Ticker(ticker).info
+        long_name = (info.get("longName") or info.get("shortName") or "").strip()
         return {
             "pe_ttm": float(info.get("trailingPE") or 0),
             "ps_ttm": float(info.get("priceToSalesTrailing12Months") or 0),
             "pb_ttm": float(info.get("priceToBook") or 0),
             "gross_margin": float(info.get("grossMargins") or 0),
             "sector": info.get("sector") or "",
+            "industry": info.get("industry") or "",
+            "name": long_name,
+            "market_cap": float(info.get("marketCap") or 0),
         }
     except Exception:
         return {}
@@ -87,6 +91,10 @@ async def fetch_fundamentals_job() -> None:
 
             db = SessionLocal()
             try:
+                stock_row = db.query(Stock).filter_by(ticker=stock.ticker).first()
+                if stock_row is None:
+                    continue
+
                 fund = db.query(FundamentalData).filter_by(ticker=stock.ticker).first()
                 if fund is None:
                     fund = FundamentalData(ticker=stock.ticker)
@@ -97,9 +105,15 @@ async def fetch_fundamentals_job() -> None:
                 fund.gross_margin = info["gross_margin"]
                 fund.updated_at = datetime.utcnow()
 
-                # Keep sector in sync with what yfinance reports
-                if info["sector"] and not stock.sector:
-                    stock.sector = info["sector"]
+                # Always update profile metadata from yfinance (more accurate than Finnhub)
+                if info.get("name"):
+                    stock_row.name = info["name"]
+                if info.get("sector"):
+                    stock_row.sector = info["sector"]
+                if info.get("industry"):
+                    stock_row.industry = info["industry"]
+                if info.get("market_cap") and info["market_cap"] > 0:
+                    stock_row.market_cap = info["market_cap"]
 
                 db.commit()
                 updated += 1

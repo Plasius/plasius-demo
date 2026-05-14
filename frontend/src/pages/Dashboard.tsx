@@ -85,7 +85,7 @@ export default function Dashboard() {
           <div className="min-w-0">
             <h1 className="text-lg font-bold text-white sm:text-xl">Recommendations</h1>
             <p className="text-xs text-slate-500 mt-0.5 hidden sm:block">
-              {filtered.length} stock{filtered.length !== 1 ? 's' : ''} · Updated every 4h
+              {status ? `${status.stocks.toLocaleString()} tracked · ${status.scored.toLocaleString()} scored` : 'Loading…'} · Updated every 4h
             </p>
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">

@@ -76,10 +76,15 @@ async def _backfill_profiles() -> None:
             try:
                 stock = db.query(Stock).filter_by(ticker=ticker).first()
                 if stock:
-                    stock.name = profile.get("name", ticker) or ticker
-                    stock.sector = profile.get("finnhubIndustry", "") or ""
-                    stock.industry = profile.get("finnhubIndustry", "") or ""
-                    stock.market_cap = float(profile.get("marketCapitalization", 0) or 0)
+                    finn_name = (profile.get("name") or "").strip()
+                    if finn_name:
+                        stock.name = finn_name
+                    finn_industry = (profile.get("finnhubIndustry") or "").strip()
+                    if finn_industry and not stock.sector:
+                        stock.sector = finn_industry
+                    # Don't overwrite industry with the broad Finnhub category —
+                    # yfinance will fill a more granular value later
+                    stock.market_cap = float(profile.get("marketCapitalization", 0) or 0) * 1_000_000
                     stock.last_updated = datetime.utcnow()
                     db.commit()
             finally:
