@@ -176,26 +176,41 @@ export default function Dashboard() {
           </div>
         ) : (
           <div className="flex-1 overflow-y-auto pr-1 space-y-4">
-            {/* Watchlist — pinned section */}
-            {filtered.some((r) => r.in_watchlist) && (
-              <div>
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Watchlist</p>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 items-start">
-                  {filtered.filter((r) => r.in_watchlist).map((rec) => (
-                    <StockCard key={rec.ticker} rec={rec} onClick={() => navigate(`/stock/${rec.ticker}`)} watchlisted />
-                  ))}
-                </div>
-              </div>
-            )}
-            {/* Ranked opportunities */}
-            {filtered.some((r) => !r.in_watchlist) && (
-              <div>
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Top Opportunities</p>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 items-start">
-                  {filtered.filter((r) => !r.in_watchlist).map((rec) => (
-                    <StockCard key={rec.ticker} rec={rec} onClick={() => navigate(`/stock/${rec.ticker}`)} />
-                  ))}
-                </div>
+            {tab === '' ? (
+              // "All" tab — watchlist pinned at top, then ranked opportunities
+              <>
+                {filtered.some((r) => r.in_watchlist) && (
+                  <div>
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Watchlist</p>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 items-start">
+                      {filtered.filter((r) => r.in_watchlist).map((rec) => (
+                        <StockCard key={rec.ticker} rec={rec} onClick={() => navigate(`/stock/${rec.ticker}`)} watchlisted />
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {filtered.some((r) => !r.in_watchlist) && (
+                  <div>
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Top Opportunities</p>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 items-start">
+                      {filtered.filter((r) => !r.in_watchlist).map((rec) => (
+                        <StockCard key={rec.ticker} rec={rec} onClick={() => navigate(`/stock/${rec.ticker}`)} />
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : (
+              // Tier tabs — flat list, no sections, watchlist stocks shown inline if they qualify
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 items-start">
+                {filtered.map((rec) => (
+                  <StockCard
+                    key={rec.ticker}
+                    rec={rec}
+                    onClick={() => navigate(`/stock/${rec.ticker}`)}
+                    watchlisted={rec.in_watchlist}
+                  />
+                ))}
               </div>
             )}
           </div>
