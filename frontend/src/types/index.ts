@@ -1,0 +1,110 @@
+export interface Recommendation {
+  ticker: string
+  name: string
+  sector: string
+  composite_score: number
+  trend_score: number
+  valuation_score: number
+  recommendation: 'strong_buy' | 'buy' | 'watch' | 'not_recommended'
+  is_overvalued: boolean
+  has_upcoming_earnings: boolean
+  pe_ttm: number
+  ps_ttm: number
+  sma50: number
+  sma200: number
+  golden_cross: boolean
+  is_trending_up: boolean
+  computed_at: string
+}
+
+export interface OHLCVBar {
+  bar_date: string
+  open: number
+  high: number
+  low: number
+  close: number
+  volume: number
+}
+
+export interface SMAPoint {
+  date: string
+  value: number
+}
+
+export interface ChartData {
+  ticker: string
+  ohlcv: OHLCVBar[]
+  sma50: SMAPoint[]
+  sma200: SMAPoint[]
+}
+
+export interface NewsItem {
+  id: number
+  ticker: string
+  headline: string
+  summary: string
+  url: string
+  source: string
+  sentiment_score: number
+  relevance_score: number
+  published_at: string
+}
+
+export interface Alert {
+  id: number
+  ticker: string | null
+  alert_type: 'earnings' | 'fomc' | 'news'
+  message: string
+  created_at: string
+  expires_at: string
+  dismissed: boolean
+}
+
+export interface EarningsEvent {
+  ticker: string
+  report_date: string
+  release_time: string
+  estimate_eps: number
+  fiscal_quarter: string
+}
+
+export interface FOMCEvent {
+  meeting_date: string
+  description: string
+}
+
+export interface EventsData {
+  earnings: EarningsEvent[]
+  fomc: FOMCEvent[]
+}
+
+export interface Filing {
+  id: number
+  ticker: string
+  accession_number: string
+  form_type: string
+  filed_date: string
+  period_of_report: string
+  summary: string | null
+  key_risks: string | null
+  revenue_trend: string | null
+  guidance: string | null
+  investment_relevance: string | null
+}
+
+export interface AIAnalysis {
+  ticker: string
+  bull_case: string
+  bear_case: string
+  thesis: string
+  key_catalysts: string[]
+  key_risks: string[]
+  time_horizon: string
+  confidence: 'low' | 'medium' | 'high'
+  generated_at: string
+}
+
+export interface WSMessage {
+  type: 'alert' | 'price_update' | 'score_update' | 'news_item' | 'subscribed'
+  payload: Record<string, unknown>
+}

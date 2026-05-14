@@ -1,0 +1,23 @@
+from datetime import datetime
+from pydantic import BaseModel
+
+
+class RecommendationSchema(BaseModel):
+    ticker: str
+    name: str
+    sector: str
+    composite_score: float
+    trend_score: float
+    valuation_score: float
+    recommendation: str
+    is_overvalued: bool
+    has_upcoming_earnings: bool
+    pe_ttm: float
+    ps_ttm: float
+    sma50: float
+    sma200: float
+    golden_cross: bool
+    is_trending_up: bool
+    computed_at: datetime
+
+    model_config = {"from_attributes": True}

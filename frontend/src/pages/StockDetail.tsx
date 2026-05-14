@@ -1,0 +1,159 @@
+import { useState, useEffect } from 'react'
+import { useParams, useNavigate } from 'react-router-dom'
+import { ArrowLeft, Star, StarOff, Loader2 } from 'lucide-react'
+import PriceChart from '../components/PriceChart'
+import NewsFeed from '../components/NewsFeed'
+import FilingSummary from '../components/FilingSummary'
+import AIAnalysisPanel from '../components/AIAnalysisPanel'
+import ScoreBadge from '../components/ScoreBadge'
+import { fetchChart } from '../api/stocks'
+import { fetchNews } from '../api/news'
+import { fetchFilings } from '../api/filings'
+import { addToWatchlist, removeFromWatchlist } from '../api/stocks'
+import client from '../api/client'
+import type { ChartData, NewsItem, Filing, Recommendation } from '../types'
+
+type Resolution = 'D' | 'W' | 'M'
+
+export default function StockDetail() {
+  const { ticker } = useParams<{ ticker: string }>()
+  const navigate = useNavigate()
+  const t = ticker?.toUpperCase() ?? ''
+
+  const [chart, setChart] = useState<ChartData | null>(null)
+  const [news, setNews] = useState<NewsItem[]>([])
+  const [filings, setFilings] = useState<Filing[]>([])
+  const [rec, setRec] = useState<Recommendation | null>(null)
+  const [resolution, setResolution] = useState<Resolution>('D')
+  const [activeTab, setActiveTab] = useState<'news' | 'filings' | 'ai'>('news')
+  const [inWatchlist, setInWatchlist] = useState(false)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    if (!t) return
+    setLoading(true)
+    Promise.all([
+      fetchChart(t, resolution).catch(() => null),
+      fetchNews(t, 30).catch(() => []),
+      fetchFilings(t).catch(() => []),
+      client.get<Recommendation>(`/recommendations/${t}`).then((r) => r.data).catch(() => null),
+    ]).then(([c, n, f, rec]) => {
+      setChart(c)
+      setNews(n as NewsItem[])
+      setFilings(f as Filing[])
+      setRec(rec as Recommendation | null)
+      setLoading(false)
+    })
+  }, [t, resolution])
+
+  const toggleWatchlist = async () => {
+    try {
+      if (inWatchlist) {
+        await removeFromWatchlist(t)
+        setInWatchlist(false)
+      } else {
+        await addToWatchlist(t)
+        setInWatchlist(true)
+      }
+    } catch {}
+  }
+
+  if (loading) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <Loader2 size={28} className="animate-spin text-slate-500" />
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-4 overflow-y-auto pb-8">
+      {/* Header */}
+      <div className="flex items-center gap-3">
+        <button onClick={() => navigate(-1)} className="text-slate-400 hover:text-white transition-colors">
+          <ArrowLeft size={18} />
+        </button>
+        <div className="flex-1">
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl font-bold text-white">{t}</h1>
+            {rec && <ScoreBadge score={rec.composite_score} recommendation={rec.recommendation} />}
+          </div>
+          {rec && <p className="text-sm text-slate-400">{rec.name} · {rec.sector}</p>}
+        </div>
+        <button
+          onClick={toggleWatchlist}
+          className="flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white transition-colors"
+        >
+          {inWatchlist ? <StarOff size={14} /> : <Star size={14} />}
+          {inWatchlist ? 'Unwatch' : 'Watch'}
+        </button>
+      </div>
+
+      {/* Metrics strip */}
+      {rec && (
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+          {[
+            { label: 'P/E TTM', value: rec.pe_ttm > 0 ? rec.pe_ttm.toFixed(1) : 'N/A' },
+            { label: 'P/S TTM', value: rec.ps_ttm > 0 ? rec.ps_ttm.toFixed(1) : 'N/A' },
+            { label: 'SMA50', value: rec.sma50 > 0 ? `$${rec.sma50.toFixed(2)}` : 'N/A' },
+            { label: 'SMA200', value: rec.sma200 > 0 ? `$${rec.sma200.toFixed(2)}` : 'N/A' },
+            { label: 'Trend', value: rec.is_trending_up ? '↑ Rising' : '→ Flat', color: rec.is_trending_up ? 'text-emerald-400' : 'text-slate-400' },
+            { label: 'Cross', value: rec.golden_cross ? '✓ Golden' : '—', color: rec.golden_cross ? 'text-amber-400' : 'text-slate-500' },
+          ].map((m) => (
+            <div key={m.label} className="rounded-lg bg-slate-900/60 border border-slate-800 p-3 text-center">
+              <p className="text-xs text-slate-500">{m.label}</p>
+              <p className={`text-sm font-semibold mt-0.5 ${m.color ?? 'text-white'}`}>{m.value}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Chart */}
+      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+        <div className="mb-3 flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-white">Price Chart</h3>
+          <div className="flex gap-1">
+            {(['D', 'W', 'M'] as Resolution[]).map((r) => (
+              <button
+                key={r}
+                onClick={() => setResolution(r)}
+                className={`rounded px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  resolution === r ? 'bg-brand-600 text-white' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {r === 'D' ? 'Daily' : r === 'W' ? 'Weekly' : 'Monthly'}
+              </button>
+            ))}
+          </div>
+        </div>
+        {chart ? (
+          <PriceChart data={chart} />
+        ) : (
+          <div className="h-48 flex items-center justify-center text-sm text-slate-500">
+            No chart data available yet.
+          </div>
+        )}
+      </div>
+
+      {/* Tabs */}
+      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+        <div className="mb-4 flex gap-1 border-b border-slate-800 pb-3">
+          {(['news', 'filings', 'ai'] as const).map((tab) => (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition-colors ${
+                activeTab === tab ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              {tab === 'ai' ? 'AI Analysis' : tab === 'filings' ? 'SEC Filings' : 'News'}
+            </button>
+          ))}
+        </div>
+        {activeTab === 'news' && <NewsFeed items={news} />}
+        {activeTab === 'filings' && <FilingSummary filings={filings} />}
+        {activeTab === 'ai' && <AIAnalysisPanel ticker={t} />}
+      </div>
+    </div>
+  )
+}
