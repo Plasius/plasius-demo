@@ -27,7 +27,7 @@ async def load_cik_lookup() -> dict[str, str]:
     if CIK_CACHE_PATH.exists():
         _cik_map = json.loads(CIK_CACHE_PATH.read_text())
         return _cik_map
-    data = await _get(f"{BASE}/files/company_tickers.json")
+    data = await _get("https://www.sec.gov/files/company_tickers.json")
     _cik_map = {v["ticker"]: str(v["cik_str"]).zfill(10) for v in data.values()}
     CIK_CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
     CIK_CACHE_PATH.write_text(json.dumps(_cik_map))
