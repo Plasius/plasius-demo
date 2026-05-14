@@ -91,17 +91,17 @@ export default function StockCard({ rec, onClick, watchlisted }: Props) {
   )
 }
 
-function peCategory(pe: number): { text: string; color: string } {
-  if (pe <= 0)  return { text: 'pre-profit', color: 'text-slate-500' }
-  if (pe < 15)  return { text: 'value',      color: 'text-emerald-400' }
-  if (pe < 25)  return { text: 'fair',       color: 'text-sky-400' }
-  if (pe < 40)  return { text: 'growth',     color: 'text-amber-400' }
-  if (pe < 80)  return { text: 'pricey',     color: 'text-orange-400' }
-  return          { text: 'expensive',  color: 'text-red-400' }
+function peCategory(pe: number): { text: string; color: string } | null {
+  if (pe <= 0)  return null   // N/A — no label, value speaks for itself
+  if (pe < 15)  return { text: 'value',     color: 'text-emerald-400' }
+  if (pe < 25)  return { text: 'fair',      color: 'text-sky-400' }
+  if (pe < 40)  return { text: 'growth',    color: 'text-amber-400' }
+  if (pe < 80)  return { text: 'pricey',    color: 'text-orange-400' }
+  return          { text: 'expensive', color: 'text-red-400' }
 }
 
-function psCategory(ps: number): { text: string; color: string } {
-  if (ps <= 0)  return { text: '—',      color: 'text-slate-600' }
+function psCategory(ps: number): { text: string; color: string } | null {
+  if (ps <= 0)  return null   // N/A — no label
   if (ps < 1)   return { text: 'cheap',  color: 'text-emerald-400' }
   if (ps < 3)   return { text: 'fair',   color: 'text-sky-400' }
   if (ps < 8)   return { text: 'pricey', color: 'text-orange-400' }
@@ -111,7 +111,7 @@ function psCategory(ps: number): { text: string; color: string } {
 function Metric({ label, value, sub }: {
   label: string
   value: React.ReactNode
-  sub?: { text: string; color: string }
+  sub?: { text: string; color: string } | null
 }) {
   return (
     <div>

@@ -18,16 +18,16 @@ import type { ChartData, NewsItem, Filing, Recommendation, AIAnalysis } from '..
 type Resolution = 'D' | 'W' | 'M'
 
 function peCategory(pe: number) {
-  if (pe <= 0)  return { text: 'pre-profit', color: 'text-slate-500' }
-  if (pe < 15)  return { text: 'value',      color: 'text-emerald-400' }
-  if (pe < 25)  return { text: 'fair',       color: 'text-sky-400' }
-  if (pe < 40)  return { text: 'growth',     color: 'text-amber-400' }
-  if (pe < 80)  return { text: 'pricey',     color: 'text-orange-400' }
-  return          { text: 'expensive',  color: 'text-red-400' }
+  if (pe <= 0)  return null
+  if (pe < 15)  return { text: 'value',     color: 'text-emerald-400' }
+  if (pe < 25)  return { text: 'fair',      color: 'text-sky-400' }
+  if (pe < 40)  return { text: 'growth',    color: 'text-amber-400' }
+  if (pe < 80)  return { text: 'pricey',    color: 'text-orange-400' }
+  return          { text: 'expensive', color: 'text-red-400' }
 }
 
 function psCategory(ps: number) {
-  if (ps <= 0)  return { text: '—',      color: 'text-slate-600' }
+  if (ps <= 0)  return null
   if (ps < 1)   return { text: 'cheap',  color: 'text-emerald-400' }
   if (ps < 3)   return { text: 'fair',   color: 'text-sky-400' }
   if (ps < 8)   return { text: 'pricey', color: 'text-orange-400' }

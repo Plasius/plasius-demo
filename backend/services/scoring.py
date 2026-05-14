@@ -51,8 +51,10 @@ def compute_valuation_score(
     has_fundamentals = has_pe or has_ps
 
     if not has_fundamentals:
-        # No valuation data at all — can't score, prevent Strong Buy
-        return 0.0, False, False
+        # No valuation data yet (pre-profit or not fetched) — give a slight uncertainty
+        # discount rather than zeroing out. Trend + news can still earn Buy tier.
+        # Strong Buy requires real valuation data (enforced via cap in compute_composite_score).
+        return 0.4, False, False
 
     if has_pe:
         pe_score = max(0.0, min(1.0, 1.0 - pe_ttm / (2.0 * ref_pe)))
@@ -139,7 +141,8 @@ def compute_composite_score(
         score = min(1.0, score + 0.05)
 
     if not has_fundamentals:
-        score = min(score, 0.54)
+        # Can reach Buy but not Strong Buy without valuation data
+        score = min(score, 0.64)
 
     if is_overvalued:
         score = min(score, 0.45)
