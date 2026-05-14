@@ -46,13 +46,18 @@ export default function AIAnalysisPanel({ ticker, initialAnalysis }: Props) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-300">
-          <Brain size={14} className="text-violet-400" />
-          AI Analysis
-          {generatedAgo && (
-            <span className="text-xs font-normal text-slate-500">· {generatedAgo}</span>
-          )}
-        </h3>
+        <div>
+          <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-300">
+            <Brain size={14} className="text-violet-400" />
+            AI Deep Dive
+            {generatedAgo && (
+              <span className="text-xs font-normal text-slate-500">· {generatedAgo}</span>
+            )}
+          </h3>
+          <p className="text-[11px] text-slate-600 mt-0.5">
+            Synthesises price trend, P/E, P/S, recent news &amp; SEC filing into a bull/bear thesis
+          </p>
+        </div>
         <button
           onClick={handleRun}
           disabled={loading}
@@ -133,9 +138,11 @@ export default function AIAnalysisPanel({ ticker, initialAnalysis }: Props) {
         <div className="rounded-lg border border-dashed border-slate-700 p-6 text-center">
           <Brain size={24} className="mx-auto mb-2 text-slate-600" />
           <p className="text-sm text-slate-500">
-            Click "Run Analysis" to generate a bull/bear deep-dive using Gemini AI.
+            No analysis yet. Click "Run Analysis" to generate a comprehensive bull/bear thesis.
           </p>
-          <p className="mt-1 text-xs text-slate-600">Rate limited to once per 24h per stock.</p>
+          <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+            Uses price trend, P/E, P/S, latest news &amp; SEC filings as input. Top stocks are analysed automatically each night. Rate-limited to 1× per 24h on demand.
+          </p>
         </div>
       )}
     </div>

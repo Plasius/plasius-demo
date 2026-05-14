@@ -1,4 +1,4 @@
-import asyncio
+import json
 import logging
 from datetime import datetime, timedelta
 
@@ -10,11 +10,15 @@ from backend.database import get_db
 from backend.models.stock import Stock
 from backend.models.fundamentals import FundamentalData
 from backend.models.news import NewsItem
+from backend.models.filings import SECFiling, FilingSummary, AIAnalysis
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/analysis", tags=["analysis"])
 
+# In-memory cooldown guard (per process — resets on restart, DB is the real guard)
 _last_run: dict[str, datetime] = {}
+
+COOLDOWN_HOURS = 24  # minimum hours between on-demand runs
 
 
 class AnalysisResponse(BaseModel):
@@ -29,49 +33,96 @@ class AnalysisResponse(BaseModel):
     generated_at: str
 
 
+def _row_to_response(row: AIAnalysis) -> AnalysisResponse:
+    try:
+        catalysts = json.loads(row.key_catalysts) if row.key_catalysts else []
+    except Exception:
+        catalysts = [row.key_catalysts] if row.key_catalysts else []
+    try:
+        risks = json.loads(row.key_risks) if row.key_risks else []
+    except Exception:
+        risks = [row.key_risks] if row.key_risks else []
+    return AnalysisResponse(
+        ticker=row.ticker,
+        bull_case=row.bull_case,
+        bear_case=row.bear_case,
+        thesis=row.thesis,
+        key_catalysts=catalysts,
+        key_risks=risks,
+        time_horizon=row.time_horizon,
+        confidence=row.confidence,
+        generated_at=row.generated_at.isoformat(),
+    )
+
+
+def _build_trend_desc(stock: Stock) -> str:
+    snap = stock.sma_snapshot if stock else None
+    if not snap or snap.sma50_current == 0:
+        return "Insufficient price data"
+    days = snap.golden_cross_days if hasattr(snap, "golden_cross_days") else -1
+    if snap.golden_cross and snap.is_trending_up:
+        age = f" ({days}d ago)" if days >= 0 else ""
+        return f"Strong uptrend — golden cross{age}, SMA50 rising above SMA200"
+    if snap.golden_cross:
+        return "Golden cross present but momentum moderating"
+    if snap.is_trending_up:
+        return "Rising trend but SMA50 still below SMA200"
+    return "No strong trend — sideways or declining"
+
+
+@router.get("/{ticker}", response_model=AnalysisResponse)
+def get_analysis(ticker: str, db: Session = Depends(get_db)):
+    """Return the most recent persisted analysis for a ticker, if any."""
+    ticker = ticker.upper()
+    row = db.query(AIAnalysis).filter_by(ticker=ticker).first()
+    if not row:
+        raise HTTPException(status_code=404, detail="No analysis yet — click Run Analysis")
+    return _row_to_response(row)
+
+
 @router.post("/{ticker}", response_model=AnalysisResponse)
 async def run_analysis(ticker: str, db: Session = Depends(get_db)):
+    """Generate a fresh Gemini bull/bear deep-dive and persist it."""
     ticker = ticker.upper()
-    last = _last_run.get(ticker)
-    if last and datetime.utcnow() - last < timedelta(hours=24):
-        raise HTTPException(status_code=429, detail="Analysis already run in last 24h. Try again later.")
+
+    # Rate limit: check in-memory cache first (fast), then DB (accurate across restarts)
+    last_mem = _last_run.get(ticker)
+    if last_mem and datetime.utcnow() - last_mem < timedelta(hours=COOLDOWN_HOURS):
+        remaining = COOLDOWN_HOURS - int((datetime.utcnow() - last_mem).total_seconds() / 3600)
+        raise HTTPException(
+            status_code=429,
+            detail=f"Analysis rate-limited. Available again in ~{remaining}h."
+        )
+    existing = db.query(AIAnalysis).filter_by(ticker=ticker).first()
+    if existing and datetime.utcnow() - existing.generated_at < timedelta(hours=COOLDOWN_HOURS):
+        remaining = COOLDOWN_HOURS - int((datetime.utcnow() - existing.generated_at).total_seconds() / 3600)
+        raise HTTPException(
+            status_code=429,
+            detail=f"Analysis already run recently. Available again in ~{remaining}h."
+        )
 
     stock = db.query(Stock).filter_by(ticker=ticker).first()
     if not stock:
         raise HTTPException(status_code=404, detail="Stock not found")
 
     fund = db.query(FundamentalData).filter_by(ticker=ticker).first()
-    recent_news = (
+    headlines = [
+        n.headline for n in
         db.query(NewsItem)
         .filter_by(ticker=ticker)
         .order_by(NewsItem.published_at.desc())
         .limit(8)
         .all()
-    )
-    headlines = [n.headline for n in recent_news]
-
-    snap = stock.sma_snapshot
-    if snap and snap.golden_cross and snap.is_trending_up:
-        trend_desc = "Strong uptrend — SMA50 above SMA200 and rising"
-    elif snap and snap.golden_cross:
-        trend_desc = "Golden cross present, momentum moderating"
-    elif snap and snap.is_trending_up:
-        trend_desc = "Rising but below SMA200"
-    else:
-        trend_desc = "No strong trend"
+    ]
 
     filing_summary = ""
-    from backend.models.filings import SECFiling, FilingSummary
-    filing = (
-        db.query(SECFiling)
-        .filter_by(ticker=ticker)
-        .order_by(SECFiling.filed_date.desc())
-        .first()
-    )
+    filing = db.query(SECFiling).filter_by(ticker=ticker).order_by(SECFiling.filed_date.desc()).first()
     if filing:
         fs = db.query(FilingSummary).filter_by(accession_number=filing.accession_number).first()
         if fs:
             filing_summary = fs.summary
+
+    trend_desc = _build_trend_desc(stock)
 
     from backend.services.gemini_client import generate_bull_bear_analysis
     result = await generate_bull_bear_analysis(
@@ -86,18 +137,23 @@ async def run_analysis(ticker: str, db: Session = Depends(get_db)):
     )
 
     if not result:
-        raise HTTPException(status_code=503, detail="AI analysis unavailable. Check Gemini API key.")
+        raise HTTPException(status_code=503, detail="Gemini unavailable — check API key in server .env")
+
+    # Persist / upsert
+    row = db.query(AIAnalysis).filter_by(ticker=ticker).first()
+    if row is None:
+        row = AIAnalysis(ticker=ticker)
+        db.add(row)
+    row.bull_case     = result.get("bull_case", "")
+    row.bear_case     = result.get("bear_case", "")
+    row.thesis        = result.get("thesis", "")
+    row.key_catalysts = json.dumps(result.get("key_catalysts", []))
+    row.key_risks     = json.dumps(result.get("key_risks", []))
+    row.time_horizon  = result.get("time_horizon", "6 months")
+    row.confidence    = result.get("confidence", "low")
+    row.generated_at  = datetime.utcnow()
+    db.commit()
 
     _last_run[ticker] = datetime.utcnow()
-
-    return AnalysisResponse(
-        ticker=ticker,
-        bull_case=result.get("bull_case", ""),
-        bear_case=result.get("bear_case", ""),
-        thesis=result.get("thesis", ""),
-        key_catalysts=result.get("key_catalysts", []),
-        key_risks=result.get("key_risks", []),
-        time_horizon=result.get("time_horizon", "6 months"),
-        confidence=result.get("confidence", "low"),
-        generated_at=datetime.utcnow().isoformat(),
-    )
+    logger.info("ai_analysis: saved analysis for %s", ticker)
+    return _row_to_response(row)

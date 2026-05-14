@@ -10,9 +10,10 @@ import ScoreBadge from '../components/ScoreBadge'
 import { fetchChart } from '../api/stocks'
 import { fetchNews } from '../api/news'
 import { fetchFilings } from '../api/filings'
+import { fetchAnalysis } from '../api/analysis'
 import { addToWatchlist, removeFromWatchlist } from '../api/stocks'
 import client from '../api/client'
-import type { ChartData, NewsItem, Filing, Recommendation } from '../types'
+import type { ChartData, NewsItem, Filing, Recommendation, AIAnalysis } from '../types'
 
 type Resolution = 'D' | 'W' | 'M'
 
@@ -25,6 +26,7 @@ export default function StockDetail() {
   const [news, setNews] = useState<NewsItem[]>([])
   const [filings, setFilings] = useState<Filing[]>([])
   const [rec, setRec] = useState<Recommendation | null>(null)
+  const [cachedAnalysis, setCachedAnalysis] = useState<AIAnalysis | null>(null)
   const [resolution, setResolution] = useState<Resolution>('D')
   const [activeTab, setActiveTab] = useState<'news' | 'filings' | 'ai'>('news')
   const [inWatchlist, setInWatchlist] = useState(false)
@@ -38,11 +40,13 @@ export default function StockDetail() {
       fetchNews(t, 30).catch(() => []),
       fetchFilings(t).catch(() => []),
       client.get<Recommendation>(`/recommendations/${t}`).then((r) => r.data).catch(() => null),
-    ]).then(([c, n, f, rec]) => {
+      fetchAnalysis(t),
+    ]).then(([c, n, f, rec, analysis]) => {
       setChart(c)
       setNews(n as NewsItem[])
       setFilings(f as Filing[])
       setRec(rec as Recommendation | null)
+      setCachedAnalysis(analysis)
       setLoading(false)
     })
   }, [t, resolution])
@@ -175,13 +179,13 @@ export default function StockDetail() {
                 activeTab === tab ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'
               }`}
             >
-              {tab === 'ai' ? 'AI Analysis' : tab === 'filings' ? 'SEC Filings' : 'News'}
+              {tab === 'ai' ? 'AI Deep Dive' : tab === 'filings' ? 'SEC Filings' : 'News'}
             </button>
           ))}
         </div>
         {activeTab === 'news' && <NewsFeed items={news} />}
         {activeTab === 'filings' && <FilingSummary filings={filings} />}
-        {activeTab === 'ai' && <AIAnalysisPanel ticker={t} />}
+        {activeTab === 'ai' && <AIAnalysisPanel ticker={t} initialAnalysis={cachedAnalysis} />}
       </div>
     </div>
   )
