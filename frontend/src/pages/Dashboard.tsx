@@ -5,6 +5,7 @@ import StockCard from '../components/StockCard'
 import EventCalendar from '../components/EventCalendar'
 import { fetchRecommendations } from '../api/recommendations'
 import { fetchEvents } from '../api/events'
+import { fetchStatus, type StatusData } from '../api/status'
 import { addToWatchlist } from '../api/stocks'
 import type { Recommendation, EventsData } from '../types'
 
@@ -19,6 +20,7 @@ export default function Dashboard() {
   const navigate = useNavigate()
   const [recs, setRecs] = useState<Recommendation[]>([])
   const [events, setEvents] = useState<EventsData>({ earnings: [], fomc: [] })
+  const [status, setStatus] = useState<StatusData | null>(null)
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState<string>('')
   const [watchInput, setWatchInput] = useState('')
@@ -28,12 +30,14 @@ export default function Dashboard() {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const [r, e] = await Promise.all([
+      const [r, e, s] = await Promise.all([
         fetchRecommendations(50),
         fetchEvents(30),
+        fetchStatus().catch(() => null),
       ])
       setRecs(r)
       setEvents(e)
+      setStatus(s)
     } finally {
       setLoading(false)
     }
@@ -103,6 +107,21 @@ export default function Dashboard() {
           </div>
         </div>
 
+        {/* Stats strip */}
+        {status && (
+          <div className="mb-3 flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-900/60 px-4 py-2 text-xs overflow-x-auto">
+            <span className="flex-shrink-0 font-semibold text-slate-400">Coverage</span>
+            <span className="flex-shrink-0 text-slate-500">·</span>
+            <Stat label="stocks tracked" value={status.stocks.toLocaleString()} />
+            <span className="flex-shrink-0 text-slate-700">|</span>
+            <Stat label="scored" value={status.scored.toLocaleString()} color="text-indigo-400" />
+            <span className="flex-shrink-0 text-slate-700">|</span>
+            <Stat label="price bars" value={status.price_bars.toLocaleString()} />
+            <span className="flex-shrink-0 text-slate-700">|</span>
+            <Stat label="earnings events" value={status.earnings_events.toLocaleString()} />
+          </div>
+        )}
+
         {/* Tabs */}
         <div className="mb-3 flex gap-1 overflow-x-auto pb-0.5">
           {REC_TABS.map((t) => (
@@ -167,5 +186,14 @@ export default function Dashboard() {
         </div>
       </div>
     </div>
+  )
+}
+
+function Stat({ label, value, color = 'text-white' }: { label: string; value: string; color?: string }) {
+  return (
+    <span className="flex-shrink-0 flex items-baseline gap-1">
+      <span className={`font-bold tabular-nums ${color}`}>{value}</span>
+      <span className="text-slate-500">{label}</span>
+    </span>
   )
 }
