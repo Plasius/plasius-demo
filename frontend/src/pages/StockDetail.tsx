@@ -17,6 +17,23 @@ import type { ChartData, NewsItem, Filing, Recommendation, AIAnalysis } from '..
 
 type Resolution = 'D' | 'W' | 'M'
 
+function peCategory(pe: number) {
+  if (pe <= 0)  return { text: 'pre-profit', color: 'text-slate-500' }
+  if (pe < 15)  return { text: 'value',      color: 'text-emerald-400' }
+  if (pe < 25)  return { text: 'fair',       color: 'text-sky-400' }
+  if (pe < 40)  return { text: 'growth',     color: 'text-amber-400' }
+  if (pe < 80)  return { text: 'pricey',     color: 'text-orange-400' }
+  return          { text: 'expensive',  color: 'text-red-400' }
+}
+
+function psCategory(ps: number) {
+  if (ps <= 0)  return { text: '—',      color: 'text-slate-600' }
+  if (ps < 1)   return { text: 'cheap',  color: 'text-emerald-400' }
+  if (ps < 3)   return { text: 'fair',   color: 'text-sky-400' }
+  if (ps < 8)   return { text: 'pricey', color: 'text-orange-400' }
+  return          { text: 'rich',    color: 'text-red-400' }
+}
+
 export default function StockDetail() {
   const { ticker } = useParams<{ ticker: string }>()
   const navigate = useNavigate()
@@ -98,8 +115,8 @@ export default function StockDetail() {
       {rec && (
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
           {[
-            { label: 'P/E TTM', value: rec.pe_ttm > 0 ? rec.pe_ttm.toFixed(1) : 'N/A' },
-            { label: 'P/S TTM', value: rec.ps_ttm > 0 ? rec.ps_ttm.toFixed(1) : 'N/A' },
+            { label: 'P/E TTM', value: rec.pe_ttm > 0 ? rec.pe_ttm.toFixed(1) : 'N/A', sub: peCategory(rec.pe_ttm) },
+            { label: 'P/S TTM', value: rec.ps_ttm > 0 ? rec.ps_ttm.toFixed(1) : 'N/A', sub: psCategory(rec.ps_ttm) },
             { label: 'SMA50', value: rec.sma50 > 0 ? `$${rec.sma50.toFixed(2)}` : 'N/A' },
             { label: 'SMA200', value: rec.sma200 > 0 ? `$${rec.sma200.toFixed(2)}` : 'N/A' },
             { label: 'Trend', value: rec.is_trending_up ? '↑ Rising' : '→ Flat', color: rec.is_trending_up ? 'text-emerald-400' : 'text-slate-400' },
@@ -118,6 +135,9 @@ export default function StockDetail() {
             <div key={m.label} className="rounded-lg bg-slate-900/60 border border-slate-800 p-3 text-center">
               <p className="text-xs text-slate-500">{m.label}</p>
               <p className={`text-sm font-semibold mt-0.5 ${m.color ?? 'text-white'}`}>{m.value}</p>
+              {'sub' in m && m.sub && (
+                <p className={`text-[10px] font-medium mt-0.5 ${m.sub.color}`}>{m.sub.text}</p>
+              )}
             </div>
           ))}
         </div>

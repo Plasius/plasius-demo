@@ -50,8 +50,8 @@ export default function StockCard({ rec, onClick, watchlisted }: Props) {
       </div>
 
       <div className="mt-3 grid grid-cols-4 gap-2 text-center">
-        <Metric label="P/E" value={rec.pe_ttm > 0 ? rec.pe_ttm.toFixed(1) : 'N/A'} />
-        <Metric label="P/S" value={rec.ps_ttm > 0 ? rec.ps_ttm.toFixed(1) : 'N/A'} />
+        <Metric label="P/E" value={rec.pe_ttm > 0 ? rec.pe_ttm.toFixed(1) : 'N/A'} sub={peCategory(rec.pe_ttm)} />
+        <Metric label="P/S" value={rec.ps_ttm > 0 ? rec.ps_ttm.toFixed(1) : 'N/A'} sub={psCategory(rec.ps_ttm)} />
         <Metric
           label="Trend"
           value={
@@ -91,11 +91,33 @@ export default function StockCard({ rec, onClick, watchlisted }: Props) {
   )
 }
 
-function Metric({ label, value }: { label: string; value: React.ReactNode }) {
+function peCategory(pe: number): { text: string; color: string } {
+  if (pe <= 0)  return { text: 'pre-profit', color: 'text-slate-500' }
+  if (pe < 15)  return { text: 'value',      color: 'text-emerald-400' }
+  if (pe < 25)  return { text: 'fair',       color: 'text-sky-400' }
+  if (pe < 40)  return { text: 'growth',     color: 'text-amber-400' }
+  if (pe < 80)  return { text: 'pricey',     color: 'text-orange-400' }
+  return          { text: 'expensive',  color: 'text-red-400' }
+}
+
+function psCategory(ps: number): { text: string; color: string } {
+  if (ps <= 0)  return { text: '—',      color: 'text-slate-600' }
+  if (ps < 1)   return { text: 'cheap',  color: 'text-emerald-400' }
+  if (ps < 3)   return { text: 'fair',   color: 'text-sky-400' }
+  if (ps < 8)   return { text: 'pricey', color: 'text-orange-400' }
+  return          { text: 'rich',    color: 'text-red-400' }
+}
+
+function Metric({ label, value, sub }: {
+  label: string
+  value: React.ReactNode
+  sub?: { text: string; color: string }
+}) {
   return (
     <div>
       <p className="text-xs text-slate-500">{label}</p>
       <p className="text-xs font-semibold text-slate-300">{value}</p>
+      {sub && <p className={`text-[10px] font-medium ${sub.color}`}>{sub.text}</p>}
     </div>
   )
 }
