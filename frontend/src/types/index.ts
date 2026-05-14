@@ -17,6 +17,7 @@ export interface Recommendation {
   sma50: number
   sma200: number
   golden_cross: boolean
+  golden_cross_days: number
   is_trending_up: boolean
   computed_at: string
 }

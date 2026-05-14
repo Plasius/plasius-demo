@@ -38,3 +38,20 @@ def get_db():
 def init_db():
     from backend.models import stock, fundamentals, news, filings, events, scores  # noqa: F401
     Base.metadata.create_all(bind=engine)
+    _run_migrations()
+
+
+def _run_migrations():
+    """Apply additive schema changes that CREATE_ALL won't handle on existing DBs."""
+    migrations = [
+        # Add golden_cross_days to sma_snapshots (scoring v2)
+        "ALTER TABLE sma_snapshots ADD COLUMN golden_cross_days INTEGER DEFAULT -1",
+    ]
+    with engine.connect() as conn:
+        for sql in migrations:
+            try:
+                conn.execute(__import__("sqlalchemy").text(sql))
+                conn.commit()
+            except Exception:
+                # Column already exists — ignore
+                conn.rollback()

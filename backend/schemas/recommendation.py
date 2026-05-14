@@ -22,6 +22,7 @@ class RecommendationSchema(BaseModel):
     sma50: float
     sma200: float
     golden_cross: bool
+    golden_cross_days: int
     is_trending_up: bool
     computed_at: datetime
 

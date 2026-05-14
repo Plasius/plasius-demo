@@ -60,6 +60,7 @@ def _build_result(
         sma50=snap.sma50_current if snap else 0.0,
         sma200=snap.sma200_current if snap else 0.0,
         golden_cross=snap.golden_cross if snap else False,
+        golden_cross_days=snap.golden_cross_days if snap else -1,
         is_trending_up=snap.is_trending_up if snap else False,
         computed_at=score.computed_at,
     )

@@ -64,8 +64,12 @@ export default function StockCard({ rec, onClick, watchlisted }: Props) {
         <Metric
           label="Cross"
           value={
-            <span className={rec.golden_cross ? 'text-amber-400' : 'text-slate-500'}>
-              {rec.golden_cross ? '✓ Golden' : '—'}
+            <span className={rec.golden_cross ? (rec.golden_cross_days <= 90 ? 'text-amber-300' : 'text-amber-500') : 'text-slate-500'}>
+              {rec.golden_cross
+                ? rec.golden_cross_days <= 90
+                  ? `✓ ${rec.golden_cross_days}d`
+                  : `✓ ${Math.round(rec.golden_cross_days / 21)}mo`
+                : '—'}
             </span>
           }
         />

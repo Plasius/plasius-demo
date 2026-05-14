@@ -99,7 +99,17 @@ export default function StockDetail() {
             { label: 'SMA50', value: rec.sma50 > 0 ? `$${rec.sma50.toFixed(2)}` : 'N/A' },
             { label: 'SMA200', value: rec.sma200 > 0 ? `$${rec.sma200.toFixed(2)}` : 'N/A' },
             { label: 'Trend', value: rec.is_trending_up ? '↑ Rising' : '→ Flat', color: rec.is_trending_up ? 'text-emerald-400' : 'text-slate-400' },
-            { label: 'Cross', value: rec.golden_cross ? '✓ Golden' : '—', color: rec.golden_cross ? 'text-amber-400' : 'text-slate-500' },
+            {
+              label: 'Cross',
+              value: rec.golden_cross
+                ? rec.golden_cross_days <= 90
+                  ? `✓ ${rec.golden_cross_days}d ago`
+                  : `✓ ${Math.round(rec.golden_cross_days / 21)}mo ago`
+                : '—',
+              color: rec.golden_cross
+                ? rec.golden_cross_days <= 90 ? 'text-amber-300' : 'text-amber-500'
+                : 'text-slate-500',
+            },
           ].map((m) => (
             <div key={m.label} className="rounded-lg bg-slate-900/60 border border-slate-800 p-3 text-center">
               <p className="text-xs text-slate-500">{m.label}</p>

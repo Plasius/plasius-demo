@@ -1,5 +1,5 @@
 from datetime import datetime, date
-from sqlalchemy import String, Float, Boolean, Date, DateTime, Integer, UniqueConstraint, ForeignKey
+from sqlalchemy import String, Float, Boolean, Date, DateTime, Integer, UniqueConstraint, ForeignKey, SmallInteger
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.database import Base
@@ -47,6 +47,7 @@ class SMASnapshot(Base):
     sma50_slope_63d: Mapped[float] = mapped_column(Float, default=0.0)
     is_trending_up: Mapped[bool] = mapped_column(Boolean, default=False)
     golden_cross: Mapped[bool] = mapped_column(Boolean, default=False)
+    golden_cross_days: Mapped[int] = mapped_column(Integer, default=-1)
     trend_score: Mapped[float] = mapped_column(Float, default=0.0)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
