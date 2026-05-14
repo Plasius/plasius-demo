@@ -180,7 +180,7 @@ export default function Dashboard() {
             {filtered.some((r) => r.in_watchlist) && (
               <div>
                 <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Watchlist</p>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 items-start">
                   {filtered.filter((r) => r.in_watchlist).map((rec) => (
                     <StockCard key={rec.ticker} rec={rec} onClick={() => navigate(`/stock/${rec.ticker}`)} watchlisted />
                   ))}
@@ -191,7 +191,7 @@ export default function Dashboard() {
             {filtered.some((r) => !r.in_watchlist) && (
               <div>
                 <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Top Opportunities</p>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 items-start">
                   {filtered.filter((r) => !r.in_watchlist).map((rec) => (
                     <StockCard key={rec.ticker} rec={rec} onClick={() => navigate(`/stock/${rec.ticker}`)} />
                   ))}

@@ -1,3 +1,5 @@
+from datetime import date, timedelta
+
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
@@ -5,17 +7,25 @@ from backend.database import get_db
 from backend.models.scores import RecommendationScore
 from backend.models.stock import Stock, SMASnapshot
 from backend.models.fundamentals import FundamentalData
+from backend.models.events import EarningsEvent
 from backend.schemas.recommendation import RecommendationSchema
 
 router = APIRouter(prefix="/recommendations", tags=["recommendations"])
 
 
-def _bulk_lookup(tickers: list[str], db: Session) -> tuple[dict, dict, dict]:
-    """Single-pass bulk fetch of Stock, SMASnapshot, FundamentalData."""
+def _bulk_lookup(tickers: list[str], db: Session) -> tuple[dict, dict, dict, dict]:
+    """Single-pass bulk fetch of Stock, SMASnapshot, FundamentalData, upcoming EarningsEvent."""
     stocks = {s.ticker: s for s in db.query(Stock).filter(Stock.ticker.in_(tickers)).all()}
     snaps  = {s.ticker: s for s in db.query(SMASnapshot).filter(SMASnapshot.ticker.in_(tickers)).all()}
     funds  = {f.ticker: f for f in db.query(FundamentalData).filter(FundamentalData.ticker.in_(tickers)).all()}
-    return stocks, snaps, funds
+    earnings = {
+        e.ticker: e for e in db.query(EarningsEvent).filter(
+            EarningsEvent.ticker.in_(tickers),
+            EarningsEvent.report_date >= date.today(),
+            EarningsEvent.report_date <= date.today() + timedelta(days=30),
+        ).all()
+    }
+    return stocks, snaps, funds, earnings
 
 
 def _build_result(
@@ -23,12 +33,14 @@ def _build_result(
     stocks: dict,
     snaps: dict,
     funds: dict,
+    earnings: dict,
 ) -> RecommendationSchema | None:
     stock = stocks.get(score.ticker)
     if not stock:
         return None
     snap = snaps.get(score.ticker)
     fund = funds.get(score.ticker)
+    ev   = earnings.get(score.ticker)
     return RecommendationSchema(
         ticker=score.ticker,
         name=stock.name,
@@ -41,6 +53,8 @@ def _build_result(
         recommendation=score.recommendation,
         is_overvalued=score.is_overvalued,
         has_upcoming_earnings=score.has_upcoming_earnings,
+        earnings_date=ev.report_date if ev else None,
+        earnings_time=ev.release_time if ev else None,
         pe_ttm=fund.pe_ttm if fund else 0.0,
         ps_ttm=fund.ps_ttm if fund else 0.0,
         sma50=snap.sma50_current if snap else 0.0,
@@ -57,8 +71,8 @@ def get_recommendation(ticker: str, db: Session = Depends(get_db)):
     score = db.query(RecommendationScore).filter_by(ticker=ticker.upper()).first()
     if not score:
         raise HTTPException(status_code=404, detail="No score for ticker")
-    stocks, snaps, funds = _bulk_lookup([score.ticker], db)
-    result = _build_result(score, stocks, snaps, funds)
+    stocks, snaps, funds, earnings = _bulk_lookup([score.ticker], db)
+    result = _build_result(score, stocks, snaps, funds, earnings)
     if not result:
         raise HTTPException(status_code=404, detail="Stock data missing")
     return result
@@ -96,7 +110,7 @@ def get_recommendations(
 
     all_scores = list(watchlist_scores) + list(regular_scores)
     all_tickers = [s.ticker for s in all_scores]
-    stocks, snaps, funds = _bulk_lookup(all_tickers, db)
+    stocks, snaps, funds, earnings = _bulk_lookup(all_tickers, db)
 
     results = []
     seen = set()
@@ -104,7 +118,7 @@ def get_recommendations(
         if score.ticker in seen:
             continue
         seen.add(score.ticker)
-        item = _build_result(score, stocks, snaps, funds)
+        item = _build_result(score, stocks, snaps, funds, earnings)
         if item:
             results.append(item)
 

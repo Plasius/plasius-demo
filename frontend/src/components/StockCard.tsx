@@ -1,4 +1,5 @@
 import { TrendingUp, TrendingDown, Calendar, Star } from 'lucide-react'
+import { format, parseISO } from 'date-fns'
 import ScoreBadge from './ScoreBadge'
 import type { Recommendation } from '../types'
 
@@ -36,7 +37,9 @@ export default function StockCard({ rec, onClick, watchlisted }: Props) {
             {rec.has_upcoming_earnings && (
               <span className="flex items-center gap-1 rounded bg-violet-500/20 px-1.5 py-0.5 text-xs font-semibold text-violet-400 border border-violet-500/30">
                 <Calendar size={10} />
-                Earnings
+                {rec.earnings_date
+                  ? `Earnings ${format(parseISO(rec.earnings_date), 'MMM d')}`
+                  : 'Earnings soon'}
               </span>
             )}
           </div>

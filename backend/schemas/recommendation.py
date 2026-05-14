@@ -1,4 +1,5 @@
-from datetime import datetime
+from datetime import datetime, date
+from typing import Optional
 from pydantic import BaseModel
 
 
@@ -14,6 +15,8 @@ class RecommendationSchema(BaseModel):
     recommendation: str
     is_overvalued: bool
     has_upcoming_earnings: bool
+    earnings_date: Optional[date]
+    earnings_time: Optional[str]
     pe_ttm: float
     ps_ttm: float
     sma50: float

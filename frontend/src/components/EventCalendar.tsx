@@ -1,5 +1,6 @@
 import { format, parseISO, differenceInDays } from 'date-fns'
 import { Calendar, Landmark } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import type { EventsData } from '../types'
 
 interface Props {
@@ -15,6 +16,7 @@ const RELEASE_LABELS: Record<string, string> = {
 
 export default function EventCalendar({ events }: Props) {
   const today = new Date()
+  const navigate = useNavigate()
 
   return (
     <div className="space-y-4">
@@ -59,7 +61,12 @@ export default function EventCalendar({ events }: Props) {
               return (
                 <li key={`${e.ticker}-${e.report_date}`} className="flex items-center justify-between rounded-lg bg-slate-800/50 px-3 py-2">
                   <div className="min-w-0">
-                    <span className="text-sm font-semibold text-white">{e.ticker}</span>
+                    <button
+                      onClick={() => navigate(`/stock/${e.ticker}`)}
+                      className="text-sm font-semibold text-indigo-300 hover:text-white transition-colors"
+                    >
+                      {e.ticker}
+                    </button>
                     {timeLabel && (
                       <span className="ml-1.5 text-xs text-slate-500">{timeLabel}</span>
                     )}

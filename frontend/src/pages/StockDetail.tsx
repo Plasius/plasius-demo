@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Star, StarOff, Loader2 } from 'lucide-react'
+import { ArrowLeft, Star, StarOff, Loader2, Calendar } from 'lucide-react'
+import { format, parseISO } from 'date-fns'
 import PriceChart from '../components/PriceChart'
 import NewsFeed from '../components/NewsFeed'
 import FilingSummary from '../components/FilingSummary'
@@ -105,6 +106,24 @@ export default function StockDetail() {
               <p className={`text-sm font-semibold mt-0.5 ${m.color ?? 'text-white'}`}>{m.value}</p>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Earnings banner */}
+      {rec?.has_upcoming_earnings && rec.earnings_date && (
+        <div className="flex items-center gap-3 rounded-lg border border-violet-800/40 bg-violet-950/30 px-4 py-2.5">
+          <Calendar size={14} className="text-violet-400 flex-shrink-0" />
+          <div className="text-sm">
+            <span className="font-semibold text-violet-300">Earnings report: </span>
+            <span className="text-slate-300">
+              {format(parseISO(rec.earnings_date), 'MMMM d, yyyy')}
+            </span>
+            {rec.earnings_time && rec.earnings_time !== 'TNS' && (
+              <span className="ml-2 text-xs text-slate-500">
+                {rec.earnings_time === 'BMO' ? '· Pre-market' : rec.earnings_time === 'AMC' ? '· After-hours' : ''}
+              </span>
+            )}
+          </div>
         </div>
       )}
 

@@ -131,7 +131,7 @@ export default function About() {
             ))}
           </div>
           <p className="mt-3 text-xs text-slate-500">
-            Universe is refreshed every day at 6:00 AM ET. New tickers are inserted immediately as
+            Universe is refreshed every day at 6:00 AM Budapest. New tickers are inserted immediately as
             placeholders; company names and sectors backfill in the background via Finnhub profile
             calls (~0.05 s between requests to stay within 55 calls/min).
           </p>
@@ -181,15 +181,15 @@ export default function About() {
         <p>APScheduler runs all jobs inside the same Python process — no separate workers needed.</p>
         <div className="mt-3 divide-y divide-slate-800 rounded-lg border border-slate-800 overflow-hidden">
           {[
-            ['refresh_universe', 'Daily 6:00 AM ET', 'Scrapes Nasdaq-100 + iShares ETF CSV files, merges with fallback JSON, inserts new tickers, backfills profiles'],
-            ['fetch_earnings', 'Daily 6:30 AM ET', 'Single Finnhub call for 60-day earnings calendar window; flags stocks with upcoming events for score bonus'],
-            ['fetch_fundamentals', 'Daily 7:00 AM ET', 'yfinance P/E TTM, P/S TTM, sector medians (computed locally from all rows). Watchlist stocks refresh every day; others split 50/50 across 2 days'],
-            ['fetch_filings', 'Daily 8:00 AM ET', 'SEC EDGAR 10-K & 10-Q; deduplicates by accession number so re-runs never re-fetch the same filing'],
+            ['refresh_universe', 'Daily 6:00 AM Budapest', 'Scrapes Nasdaq-100 + iShares ETF CSV files, merges with fallback JSON, inserts new tickers, backfills profiles'],
+            ['fetch_earnings', 'Daily 6:30 AM Budapest', 'Single Finnhub call for 60-day earnings calendar window; flags stocks with upcoming events for score bonus'],
+            ['fetch_fundamentals', 'Daily 7:00 AM Budapest', 'yfinance P/E TTM, P/S TTM, sector medians (computed locally from all rows). Watchlist stocks refresh every day; others split 50/50 across 2 days'],
+            ['fetch_filings', 'Daily 8:00 AM Budapest', 'SEC EDGAR 10-K & 10-Q; deduplicates by accession number so re-runs never re-fetch the same filing'],
             ['fetch_ohlcv', 'Every 30 min', 'yfinance batch download (50 tickers/batch, 2-year history) — free, no rate limits. Triggers score recompute when done'],
             ['compute_scores', 'Every 4 hours + after OHLCV', 'Pure local computation — pandas rolling SMA + manual least-squares slope. No API calls'],
             ['fetch_news', 'Every 6 hours', 'MarketAux batches up to 30 tickers per API call (~10 calls/run). Stores sentiment & relevance scores'],
             ['evaluate_alerts', 'Every 2 minutes', 'DB-only checks: earnings live window, FOMC window, breaking news in last 15 min. No API calls'],
-            ['run_ai_analysis', 'Sundays 2:00 AM ET', 'Gemini deep-dive on top 20 picks: bull/bear thesis, catalysts, risks. Rate-limited to once per 24 h per ticker on-demand too'],
+            ['run_ai_analysis', 'Sundays 2:00 AM Budapest', 'Gemini deep-dive on top 20 picks: bull/bear thesis, catalysts, risks. Rate-limited to once per 24 h per ticker on-demand too'],
           ].map(([job, schedule, desc]) => (
             <div key={job} className="flex gap-4 px-3 py-2.5 hover:bg-slate-800/30 transition-colors">
               <div className="w-40 shrink-0">
@@ -290,8 +290,8 @@ export default function About() {
           </p>
           <div className="mt-3 space-y-2">
             {[
-              ['Earnings live', 'red', 'Report date = today AND time is in BMO window (7:30–9:45 AM ET) or AMC window (4:00–6:30 PM ET)'],
-              ['FOMC live', 'red', 'Today is a scheduled Fed meeting AND time is 1:45–3:30 PM ET (announcement + presser)'],
+              ['Earnings live', 'red', 'Report date = today AND time is in BMO window (7:30–9:45 AM Budapest) or AMC window (4:00–6:30 PM Budapest)'],
+              ['FOMC live', 'red', 'Today is a scheduled Fed meeting AND time is 1:45–3:30 PM Budapest (announcement + presser)'],
               ['Breaking news', 'amber', 'A news item for a recommended stock was stored < 15 min ago AND sentiment < −0.4 OR relevance > 0.85'],
             ].map(([title, color, desc]) => (
               <div key={title} className="flex gap-2.5">

@@ -10,6 +10,8 @@ export interface Recommendation {
   recommendation: 'strong_buy' | 'buy' | 'watch' | 'not_recommended'
   is_overvalued: boolean
   has_upcoming_earnings: boolean
+  earnings_date: string | null
+  earnings_time: string | null
   pe_ttm: number
   ps_ttm: number
   sma50: number
