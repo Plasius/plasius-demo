@@ -86,30 +86,43 @@ def get_recommendations(
     recommendation: str | None = Query(default=None),
     db: Session = Depends(get_db),
 ):
-    # Watchlist stocks always appear first, regardless of score
     watchlist_tickers = {
         s.ticker for s in db.query(Stock).filter_by(in_watchlist=True, excluded=False).all()
     }
-    watchlist_scores = (
-        db.query(RecommendationScore)
-        .filter(RecommendationScore.ticker.in_(watchlist_tickers))
-        .order_by(RecommendationScore.composite_score.desc())
-        .all()
-    ) if watchlist_tickers else []
 
-    q = db.query(RecommendationScore).filter(
-        RecommendationScore.composite_score >= min_score,
-        RecommendationScore.ticker.notin_(watchlist_tickers),
-    )
     if recommendation:
-        q = q.filter(RecommendationScore.recommendation == recommendation)
-    regular_scores = (
-        q.order_by(RecommendationScore.composite_score.desc())
-        .limit(limit)
-        .all()
-    )
+        # Tier filter: single flat query — watchlist stocks only appear if they
+        # genuinely have that recommendation, no special pinning
+        all_scores = (
+            db.query(RecommendationScore)
+            .filter(
+                RecommendationScore.composite_score >= min_score,
+                RecommendationScore.recommendation == recommendation,
+            )
+            .order_by(RecommendationScore.composite_score.desc())
+            .limit(limit)
+            .all()
+        )
+    else:
+        # "All" tab: watchlist pinned at top regardless of score, then ranked rest
+        watchlist_scores = (
+            db.query(RecommendationScore)
+            .filter(RecommendationScore.ticker.in_(watchlist_tickers))
+            .order_by(RecommendationScore.composite_score.desc())
+            .all()
+        ) if watchlist_tickers else []
 
-    all_scores = list(watchlist_scores) + list(regular_scores)
+        regular_scores = (
+            db.query(RecommendationScore)
+            .filter(
+                RecommendationScore.composite_score >= min_score,
+                RecommendationScore.ticker.notin_(watchlist_tickers),
+            )
+            .order_by(RecommendationScore.composite_score.desc())
+            .limit(limit)
+            .all()
+        )
+        all_scores = list(watchlist_scores) + list(regular_scores)
     all_tickers = [s.ticker for s in all_scores]
     stocks, snaps, funds, earnings = _bulk_lookup(all_tickers, db)
 
