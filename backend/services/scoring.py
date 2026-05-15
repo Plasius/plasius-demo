@@ -275,6 +275,8 @@ def score_all(db: Session) -> int:
                 db.add(rec)
             rec.trend_score       = tech["trend_score"]
             rec.valuation_score   = val_score
+            rec.news_score        = ns
+            rec.filing_score      = fs
             rec.composite_score   = composite
             rec.is_overvalued     = overvalued
             rec.recommendation    = score_label(composite)

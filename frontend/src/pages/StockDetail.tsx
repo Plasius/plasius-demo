@@ -17,6 +17,28 @@ import type { ChartData, NewsItem, Filing, Recommendation, AIAnalysis } from '..
 
 type Resolution = 'D' | 'W' | 'M'
 
+function sentimentCategory(score: number) {
+  if (score >= 0.75) return { text: 'Positive',  color: 'text-emerald-400', bg: 'border-emerald-800/40 bg-emerald-950/20' }
+  if (score >= 0.58) return { text: 'Neutral+',  color: 'text-sky-400',     bg: 'border-sky-800/40 bg-sky-950/20' }
+  if (score >= 0.42) return { text: 'Neutral',   color: 'text-slate-400',   bg: 'border-slate-700/60 bg-slate-900/40' }
+  if (score >= 0.25) return { text: 'Neutral−',  color: 'text-amber-400',   bg: 'border-amber-800/40 bg-amber-950/20' }
+  return                    { text: 'Negative',  color: 'text-red-400',     bg: 'border-red-800/40 bg-red-950/20' }
+}
+
+function SentimentTile({ label, score, icon }: { label: string; score: number; icon: string }) {
+  const cat = sentimentCategory(score)
+  return (
+    <div className={`flex items-center gap-2 rounded-lg border px-3 py-2 ${cat.bg}`}>
+      <span className="text-sm">{icon}</span>
+      <div>
+        <p className="text-xs text-slate-500">{label}</p>
+        <p className={`text-sm font-semibold ${cat.color}`}>{cat.text}</p>
+      </div>
+      <span className="ml-auto text-xs text-slate-600">{Math.round(score * 100)}</span>
+    </div>
+  )
+}
+
 function peCategory(pe: number) {
   if (pe <= 0)  return null
   if (pe < 15)  return { text: 'value',     color: 'text-emerald-400' }
@@ -115,34 +137,41 @@ export default function StockDetail() {
 
       {/* Metrics strip */}
       {rec && (
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-          {[
-            { label: 'P/E TTM', value: rec.pe_ttm > 0 ? rec.pe_ttm.toFixed(1) : 'N/A', sub: peCategory(rec.pe_ttm) },
-            { label: 'P/S TTM', value: rec.ps_ttm > 0 ? rec.ps_ttm.toFixed(1) : 'N/A', sub: psCategory(rec.ps_ttm) },
-            { label: 'SMA50', value: rec.sma50 > 0 ? `$${rec.sma50.toFixed(2)}` : 'N/A' },
-            { label: 'SMA200', value: rec.sma200 > 0 ? `$${rec.sma200.toFixed(2)}` : 'N/A' },
-            { label: 'Trend', value: rec.is_trending_up ? '↑ Rising' : '→ Flat', color: rec.is_trending_up ? 'text-emerald-400' : 'text-slate-400' },
-            {
-              label: 'Cross',
-              value: rec.golden_cross
-                ? rec.golden_cross_days <= 90
-                  ? `✓ ${rec.golden_cross_days}d ago`
-                  : `✓ ${Math.round(rec.golden_cross_days / 21)}mo ago`
-                : '—',
-              color: rec.golden_cross
-                ? rec.golden_cross_days <= 90 ? 'text-amber-300' : 'text-amber-500'
-                : 'text-slate-500',
-            },
-          ].map((m) => (
-            <div key={m.label} className="rounded-lg bg-slate-900/60 border border-slate-800 p-3 text-center">
-              <p className="text-xs text-slate-500">{m.label}</p>
-              <p className={`text-sm font-semibold mt-0.5 ${m.color ?? 'text-white'}`}>{m.value}</p>
-              {'sub' in m && m.sub && (
-                <p className={`text-[10px] font-medium mt-0.5 ${m.sub.color}`}>{m.sub.text}</p>
-              )}
-            </div>
-          ))}
-        </div>
+        <>
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+            {[
+              { label: 'P/E TTM', value: rec.pe_ttm > 0 ? rec.pe_ttm.toFixed(1) : 'N/A', sub: peCategory(rec.pe_ttm) },
+              { label: 'P/S TTM', value: rec.ps_ttm > 0 ? rec.ps_ttm.toFixed(1) : 'N/A', sub: psCategory(rec.ps_ttm) },
+              { label: 'SMA50', value: rec.sma50 > 0 ? `$${rec.sma50.toFixed(2)}` : 'N/A' },
+              { label: 'SMA200', value: rec.sma200 > 0 ? `$${rec.sma200.toFixed(2)}` : 'N/A' },
+              { label: 'Trend', value: rec.is_trending_up ? '↑ Rising' : '→ Flat', color: rec.is_trending_up ? 'text-emerald-400' : 'text-slate-400' },
+              {
+                label: 'Cross',
+                value: rec.golden_cross
+                  ? rec.golden_cross_days <= 90
+                    ? `✓ ${rec.golden_cross_days}d ago`
+                    : `✓ ${Math.round(rec.golden_cross_days / 21)}mo ago`
+                  : '—',
+                color: rec.golden_cross
+                  ? rec.golden_cross_days <= 90 ? 'text-amber-300' : 'text-amber-500'
+                  : 'text-slate-500',
+              },
+            ].map((m) => (
+              <div key={m.label} className="rounded-lg bg-slate-900/60 border border-slate-800 p-3 text-center">
+                <p className="text-xs text-slate-500">{m.label}</p>
+                <p className={`text-sm font-semibold mt-0.5 ${m.color ?? 'text-white'}`}>{m.value}</p>
+                {'sub' in m && m.sub && (
+                  <p className={`text-[10px] font-medium mt-0.5 ${m.sub.color}`}>{m.sub.text}</p>
+                )}
+              </div>
+            ))}
+          </div>
+          {/* Sentiment row */}
+          <div className="flex gap-2 flex-wrap">
+            <SentimentTile label="Media sentiment" score={rec.news_score} icon="📰" />
+            <SentimentTile label="Filing sentiment" score={rec.filing_score} icon="📄" />
+          </div>
+        </>
       )}
 
       {/* Earnings banner */}

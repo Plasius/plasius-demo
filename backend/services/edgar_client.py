@@ -5,15 +5,23 @@ from pathlib import Path
 
 from backend.services.rate_limiter import edgar_limiter
 
-BASE = "https://data.sec.gov"
+BASE = "https://data.sec.gov"           # submissions API
+ARCHIVES = "https://www.sec.gov"       # actual document files
+EFTS = "https://efts.sec.gov"          # full-text search / document lookup
 HEADERS = {"User-Agent": "Plasius plasius-app@users.noreply.com"}
 CIK_CACHE_PATH = Path(__file__).parent.parent / "data" / "cik_lookup.json"
 
 _cik_map: dict[str, str] = {}
 
 
+async def _throttle():
+    """Acquire rate limiter token if limiter is initialized."""
+    if edgar_limiter is not None:
+        await edgar_limiter.acquire()
+
+
 async def _get(url: str) -> dict | list:
-    await edgar_limiter.acquire()
+    await _throttle()
     async with httpx.AsyncClient(timeout=30, headers=HEADERS) as client:
         r = await client.get(url)
         r.raise_for_status()
@@ -66,44 +74,72 @@ async def get_recent_filings(cik: str, form_types: list[str] | None = None) -> l
 
 
 async def get_filing_document_text(accession_number: str, cik: str) -> str:
+    """Fetch the primary document text for a filing via EDGAR full-text search + Archives."""
     padded = cik.zfill(10)
     acc_clean = accession_number.replace("-", "")
-    index_url = f"{BASE}/Archives/edgar/data/{int(padded)}/{acc_clean}/{accession_number}-index.json"
-    try:
-        index = await _get(index_url)
-    except Exception:
-        return ""
+    cik_int = int(padded)
 
+    # Use efts.sec.gov to resolve the primary document filename (sequence=1)
     primary_doc = ""
-    for item in index.get("documents", []):
-        if item.get("type") in ("10-K", "10-Q") or item.get("sequence") == "1":
-            primary_doc = item.get("name", "")
-            break
+    try:
+        search_url = f"{EFTS}/LATEST/search-index?q=%22{accession_number}%22"
+        await _throttle()
+        async with httpx.AsyncClient(timeout=30, headers=HEADERS) as client:
+            r = await client.get(search_url)
+            if r.status_code == 200:
+                hits = r.json().get("hits", {}).get("hits", [])
+                fallback_doc = ""
+                for hit in hits:
+                    src = hit.get("_source", {})
+                    form_type = src.get("file_type", "")
+                    seq = src.get("sequence")
+                    doc_id = hit.get("_id", "")
+                    fname = doc_id.split(":", 1)[1] if ":" in doc_id else ""
+                    # seq can be int 1 or string "1"
+                    if str(seq) == "1" or form_type in ("10-K", "10-Q"):
+                        primary_doc = fname
+                        break
+                    if not fallback_doc and fname:
+                        fallback_doc = fname
+                if not primary_doc:
+                    primary_doc = fallback_doc
+    except Exception:
+        pass
 
     if not primary_doc:
         return ""
 
-    doc_url = f"{BASE}/Archives/edgar/data/{int(padded)}/{acc_clean}/{primary_doc}"
-    await edgar_limiter.acquire()
+    doc_url = f"{ARCHIVES}/Archives/edgar/data/{cik_int}/{acc_clean}/{primary_doc}"
+    await _throttle()
     async with httpx.AsyncClient(timeout=60, headers=HEADERS) as client:
         r = await client.get(doc_url)
         if r.status_code != 200:
             return ""
         raw = r.text
 
-    # Strip HTML tags
+    # Strip HTML tags and decode common entities
     clean = re.sub(r"<[^>]+>", " ", raw)
+    clean = clean.replace("&#8217;", "'").replace("&#8220;", '"').replace("&#8221;", '"').replace("&amp;", "&")
     clean = re.sub(r"\s+", " ", clean).strip()
 
-    # Extract the most valuable SEC sections (Items 1, 1A, 7)
+    # Try to extract named SEC sections (Items 1, 1A, 7) — each must be substantial (>500 chars)
+    # Use findall to get ALL occurrences and pick the longest one (body, not TOC entry)
     sections = []
     for pattern in [
-        r"Item\s+1[^A-Z].*?(?=Item\s+1A|Item\s+2|$)",
-        r"Item\s+1A.*?(?=Item\s+1B|Item\s+2|$)",
-        r"Item\s+7[^A-Z].*?(?=Item\s+7A|Item\s+8|$)",
+        r"Item\s+1\.?\s+Business\b.*?(?=Item\s+1A|Item\s+2\b|$)",
+        r"Item\s+1A\.?\s+Risk\s+Factors?\b.*?(?=Item\s+1B|Item\s+2\b|$)",
+        r"Item\s+7\.?\s+Management.{0,60}Discussion.*?(?=Item\s+7A|Item\s+8\b|$)",
     ]:
-        m = re.search(pattern, clean, re.IGNORECASE | re.DOTALL)
-        if m:
-            sections.append(m.group(0)[:20000])
+        matches = re.findall(pattern, clean, re.IGNORECASE | re.DOTALL)
+        # Pick the longest match (body, not TOC)
+        best = max(matches, key=len) if matches else None
+        if best and len(best) > 500:
+            sections.append(best[:20000])
 
-    return "\n\n".join(sections)[:60000] if sections else clean[:60000]
+    if sections:
+        return "\n\n".join(sections)[:60000]
+
+    # Fallback: return the middle portion of the document (skip XML/HTML preamble)
+    # Most XBRL filings have the actual business text after the first ~5000 chars
+    start = max(0, len(clean) // 10)  # skip first 10% (usually metadata)
+    return clean[start:start + 60000]

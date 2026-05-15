@@ -50,6 +50,8 @@ def _build_result(
         composite_score=score.composite_score,
         trend_score=score.trend_score,
         valuation_score=score.valuation_score,
+        news_score=getattr(score, "news_score", 0.5),
+        filing_score=getattr(score, "filing_score", 0.5),
         recommendation=score.recommendation,
         is_overvalued=score.is_overvalued,
         has_upcoming_earnings=score.has_upcoming_earnings,
@@ -136,4 +138,4 @@ def get_recommendations(
         if item:
             results.append(item)
 
-    return results[:limit + len(watchlist_scores)]
+    return results[:limit + (len(watchlist_scores) if not recommendation else 0)]

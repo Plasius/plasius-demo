@@ -5,7 +5,9 @@ import re
 from backend.config import settings
 
 logger = logging.getLogger(__name__)
-MODEL_NAME = "gemini-2.5-flash"
+MODEL_NAME    = "gemini-2.5-flash"
+MODEL_PREMIUM = MODEL_NAME
+MODEL_BATCH   = MODEL_NAME
 _client = None
 
 
@@ -29,9 +31,10 @@ def _parse_json(text: str) -> dict:
     return {}
 
 
-async def summarize_filing(filing_text: str, ticker: str, form_type: str) -> dict:
+async def summarize_filing(filing_text: str, ticker: str, form_type: str, model: str | None = None) -> dict:
     if _client is None:
         return {}
+    use_model = model or MODEL_NAME
     prompt = f"""You are a senior equity research analyst covering emerging growth companies.
 Analyze this {form_type} filing for {ticker}.
 
@@ -48,14 +51,14 @@ Return a JSON object with exactly these keys:
 Respond with valid JSON only, no markdown fences."""
 
     try:
-        response = _client.models.generate_content(model=MODEL_NAME, contents=prompt)
+        response = _client.models.generate_content(model=use_model, contents=prompt)
         return _parse_json(response.text)
     except Exception as e:
         logger.error("Gemini filing summary failed for %s: %s", ticker, e)
         return {}
 
 
-async def generate_bull_bear_analysis(
+async def generate_bull_bear_analysis(  # noqa: PLR0913
     ticker: str,
     company_name: str,
     sector: str,
@@ -64,9 +67,11 @@ async def generate_bull_bear_analysis(
     pe_ttm: float,
     ps_ttm: float,
     price_trend: str,
+    model: str | None = None,
 ) -> dict:
     if _client is None:
         return {}
+    use_model = model or MODEL_NAME
 
     headlines = "\n".join(f"- {h}" for h in recent_headlines[:8]) or "No recent headlines."
     pe_str = f"{pe_ttm:.1f}" if pe_ttm and pe_ttm > 0 else "N/A"
@@ -97,7 +102,7 @@ Return a JSON object with exactly these keys:
 Respond with valid JSON only, no markdown fences."""
 
     try:
-        response = _client.models.generate_content(model=MODEL_NAME, contents=prompt)
+        response = _client.models.generate_content(model=use_model, contents=prompt)
         return _parse_json(response.text)
     except Exception as e:
         logger.error("Gemini bull/bear failed for %s: %s", ticker, e)

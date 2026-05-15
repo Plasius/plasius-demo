@@ -46,6 +46,9 @@ def _run_migrations():
     migrations = [
         # Add golden_cross_days to sma_snapshots (scoring v2)
         "ALTER TABLE sma_snapshots ADD COLUMN golden_cross_days INTEGER DEFAULT -1",
+        # Add news_score and filing_score to recommendation_scores
+        "ALTER TABLE recommendation_scores ADD COLUMN news_score REAL DEFAULT 0.5",
+        "ALTER TABLE recommendation_scores ADD COLUMN filing_score REAL DEFAULT 0.5",
     ]
     with engine.connect() as conn:
         for sql in migrations:

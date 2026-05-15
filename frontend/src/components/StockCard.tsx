@@ -75,6 +75,13 @@ export default function StockCard({ rec, onClick, watchlisted }: Props) {
         />
       </div>
 
+      {/* Sentiment badges row */}
+      <div className="mt-2.5 flex items-center gap-1.5 flex-wrap">
+        <SentimentBadge label="Media" score={rec.news_score} icon="📰" />
+        <SentimentBadge label="Filings" score={rec.filing_score} icon="📄" />
+      </div>
+
+      {/* Score bar */}
       <div className="mt-2 flex gap-1">
         <div
           className="h-1 rounded-full bg-sky-500 transition-all"
@@ -119,5 +126,28 @@ function Metric({ label, value, sub }: {
       <p className="text-xs font-semibold text-slate-300">{value}</p>
       {sub && <p className={`text-[10px] font-medium ${sub.color}`}>{sub.text}</p>}
     </div>
+  )
+}
+
+/** Maps a 0-1 score to one of 5 sentiment categories */
+function sentimentCategory(score: number): { text: string; color: string; bg: string } {
+  if (score >= 0.75) return { text: 'Positive',  color: 'text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/25' }
+  if (score >= 0.58) return { text: 'Neutral+',  color: 'text-sky-400',     bg: 'bg-sky-500/10 border-sky-500/25' }
+  if (score >= 0.42) return { text: 'Neutral',   color: 'text-slate-400',   bg: 'bg-slate-700/40 border-slate-600/40' }
+  if (score >= 0.25) return { text: 'Neutral−',  color: 'text-amber-400',   bg: 'bg-amber-500/10 border-amber-500/25' }
+  return                    { text: 'Negative',  color: 'text-red-400',     bg: 'bg-red-500/10 border-red-500/25' }
+}
+
+function SentimentBadge({ label, score, icon }: { label: string; score: number; icon: string }) {
+  const cat = sentimentCategory(score)
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold ${cat.bg} ${cat.color}`}
+      title={`${label} sentiment: ${Math.round(score * 100)}/100`}
+    >
+      <span>{icon}</span>
+      <span className="text-slate-400">{label}</span>
+      <span>{cat.text}</span>
+    </span>
   )
 }

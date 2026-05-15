@@ -11,6 +11,8 @@ class RecommendationScore(Base):
     ticker: Mapped[str] = mapped_column(String(20), ForeignKey("stocks.ticker", ondelete="CASCADE"), primary_key=True)
     trend_score: Mapped[float] = mapped_column(Float, default=0.0)
     valuation_score: Mapped[float] = mapped_column(Float, default=0.0)
+    news_score: Mapped[float] = mapped_column(Float, default=0.5)
+    filing_score: Mapped[float] = mapped_column(Float, default=0.5)
     composite_score: Mapped[float] = mapped_column(Float, default=0.0)
     is_overvalued: Mapped[bool] = mapped_column(Boolean, default=False)
     recommendation: Mapped[str] = mapped_column(String(30), default="not_recommended")

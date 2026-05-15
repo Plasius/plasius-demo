@@ -12,6 +12,8 @@ class RecommendationSchema(BaseModel):
     composite_score: float
     trend_score: float
     valuation_score: float
+    news_score: float
+    filing_score: float
     recommendation: str
     is_overvalued: bool
     has_upcoming_earnings: bool

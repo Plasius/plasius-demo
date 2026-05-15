@@ -7,6 +7,8 @@ export interface Recommendation {
   composite_score: number
   trend_score: number
   valuation_score: number
+  news_score: number
+  filing_score: number
   recommendation: 'strong_buy' | 'buy' | 'watch' | 'not_recommended'
   is_overvalued: boolean
   has_upcoming_earnings: boolean
