@@ -4,6 +4,7 @@ export interface Recommendation {
   sector: string
   industry: string
   in_watchlist: boolean
+  current_price: number
   composite_score: number
   trend_score: number
   valuation_score: number

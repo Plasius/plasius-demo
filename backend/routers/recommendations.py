@@ -47,6 +47,7 @@ def _build_result(
         sector=stock.sector,
         industry=stock.industry,
         in_watchlist=stock.in_watchlist,
+        current_price=getattr(score, "current_price", 0.0),
         composite_score=score.composite_score,
         trend_score=score.trend_score,
         valuation_score=score.valuation_score,

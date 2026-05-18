@@ -9,6 +9,7 @@ class RecommendationSchema(BaseModel):
     sector: str
     industry: str
     in_watchlist: bool
+    current_price: float
     composite_score: float
     trend_score: float
     valuation_score: float

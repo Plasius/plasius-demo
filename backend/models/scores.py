@@ -9,6 +9,7 @@ class RecommendationScore(Base):
     __tablename__ = "recommendation_scores"
 
     ticker: Mapped[str] = mapped_column(String(20), ForeignKey("stocks.ticker", ondelete="CASCADE"), primary_key=True)
+    current_price: Mapped[float] = mapped_column(Float, default=0.0)
     trend_score: Mapped[float] = mapped_column(Float, default=0.0)
     valuation_score: Mapped[float] = mapped_column(Float, default=0.0)
     news_score: Mapped[float] = mapped_column(Float, default=0.5)

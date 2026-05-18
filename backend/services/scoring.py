@@ -273,6 +273,7 @@ def score_all(db: Session) -> int:
             if rec is None:
                 rec = RecommendationScore(ticker=ticker)
                 db.add(rec)
+            rec.current_price     = float(bars[-1].close) if bars else 0.0
             rec.trend_score       = tech["trend_score"]
             rec.valuation_score   = val_score
             rec.news_score        = ns

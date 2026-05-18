@@ -23,6 +23,9 @@ export default function StockCard({ rec, onClick, watchlisted }: Props) {
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-base font-bold text-white">{rec.ticker}</span>
+            {rec.current_price > 0 && (
+              <span className="text-sm font-semibold text-slate-200">${rec.current_price.toFixed(2)}</span>
+            )}
             {watchlisted && (
               <span className="flex items-center gap-1 rounded bg-indigo-500/15 px-1.5 py-0.5 text-xs font-semibold text-indigo-400 border border-indigo-500/25">
                 <Star size={9} />

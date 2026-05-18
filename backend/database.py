@@ -51,6 +51,8 @@ def _run_migrations():
         "ALTER TABLE recommendation_scores ADD COLUMN filing_score REAL DEFAULT 0.5",
         # Add EPS TTM to fundamental_data
         "ALTER TABLE fundamental_data ADD COLUMN eps_ttm REAL DEFAULT 0.0",
+        # Add current_price to recommendation_scores
+        "ALTER TABLE recommendation_scores ADD COLUMN current_price REAL DEFAULT 0.0",
     ]
     with engine.connect() as conn:
         for sql in migrations:
