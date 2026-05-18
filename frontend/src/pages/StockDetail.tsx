@@ -132,16 +132,24 @@ export default function StockDetail() {
             {rec && <ScoreBadge score={rec.composite_score} recommendation={rec.recommendation} />}
           </div>
           {rec && (
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="space-y-1">
               <p className="text-sm text-slate-400">{rec.name} · {rec.sector}</p>
-              {rec.market_cap > 0 && (
-                <span className="text-sm text-slate-500">{fmtCap(rec.market_cap)}</span>
-              )}
-              {rec.eps_ttm !== 0 && (
-                <span className={`text-sm ${rec.eps_ttm >= 0 ? 'text-slate-500' : 'text-red-400/80'}`}>
-                  EPS {rec.eps_ttm >= 0 ? '$' : '-$'}{Math.abs(rec.eps_ttm).toFixed(2)}
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {rec.market_cap > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-800/60 px-2 py-0.5 text-xs font-semibold text-slate-300">
+                    Cap <span className="text-white">{fmtCap(rec.market_cap)}</span>
+                  </span>
+                )}
+                <span className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-xs font-semibold ${
+                  rec.eps_ttm > 0 ? 'border-emerald-800/40 bg-emerald-950/20 text-slate-300' :
+                  rec.eps_ttm < 0 ? 'border-red-800/40 bg-red-950/20 text-slate-300' :
+                  'border-slate-700 bg-slate-800/60 text-slate-500'
+                }`}>
+                  EPS <span className={rec.eps_ttm > 0 ? 'text-emerald-400' : rec.eps_ttm < 0 ? 'text-red-400' : 'text-slate-500'}>
+                    {rec.eps_ttm !== 0 ? `${rec.eps_ttm >= 0 ? '$' : '-$'}${Math.abs(rec.eps_ttm).toFixed(2)}` : 'N/A'}
+                  </span>
                 </span>
-              )}
+              </div>
             </div>
           )}
         </div>
