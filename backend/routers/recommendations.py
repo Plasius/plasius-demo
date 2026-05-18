@@ -59,6 +59,8 @@ def _build_result(
         earnings_time=ev.release_time if ev else None,
         pe_ttm=fund.pe_ttm if fund else 0.0,
         ps_ttm=fund.ps_ttm if fund else 0.0,
+        eps_ttm=getattr(fund, "eps_ttm", 0.0) if fund else 0.0,
+        market_cap=stock.market_cap if stock else 0.0,
         sma50=snap.sma50_current if snap else 0.0,
         sma200=snap.sma200_current if snap else 0.0,
         golden_cross=snap.golden_cross if snap else False,

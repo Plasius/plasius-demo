@@ -14,6 +14,7 @@ class FundamentalData(Base):
     pb_ttm: Mapped[float] = mapped_column(Float, default=0.0)
     revenue_growth_yoy: Mapped[float] = mapped_column(Float, default=0.0)
     gross_margin: Mapped[float] = mapped_column(Float, default=0.0)
+    eps_ttm: Mapped[float] = mapped_column(Float, default=0.0)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
 

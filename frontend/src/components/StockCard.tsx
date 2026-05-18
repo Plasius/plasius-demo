@@ -44,7 +44,17 @@ export default function StockCard({ rec, onClick, watchlisted }: Props) {
             )}
           </div>
           <p className="mt-0.5 truncate text-sm text-slate-400">{rec.name}</p>
-          <p className="truncate text-xs text-slate-500">{rec.industry || rec.sector}</p>
+          <div className="flex items-center gap-2 flex-wrap">
+            <p className="truncate text-xs text-slate-500">{rec.industry || rec.sector}</p>
+            {rec.market_cap > 0 && (
+              <span className="text-xs text-slate-600">{fmtCap(rec.market_cap)}</span>
+            )}
+            {rec.eps_ttm !== 0 && (
+              <span className={`text-xs ${rec.eps_ttm >= 0 ? 'text-slate-600' : 'text-red-500/70'}`}>
+                EPS {rec.eps_ttm >= 0 ? '$' : '-$'}{Math.abs(rec.eps_ttm).toFixed(2)}
+              </span>
+            )}
+          </div>
         </div>
         <ScoreBadge score={rec.composite_score} recommendation={rec.recommendation} />
       </div>
@@ -96,6 +106,13 @@ export default function StockCard({ rec, onClick, watchlisted }: Props) {
       </div>
     </button>
   )
+}
+
+function fmtCap(cap: number): string {
+  if (cap >= 1e12) return `$${(cap / 1e12).toFixed(1)}T`
+  if (cap >= 1e9)  return `$${(cap / 1e9).toFixed(1)}B`
+  if (cap >= 1e6)  return `$${(cap / 1e6).toFixed(0)}M`
+  return `$${cap.toFixed(0)}`
 }
 
 function peCategory(pe: number): { text: string; color: string } | null {

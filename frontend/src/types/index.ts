@@ -16,6 +16,8 @@ export interface Recommendation {
   earnings_time: string | null
   pe_ttm: number
   ps_ttm: number
+  eps_ttm: number
+  market_cap: number
   sma50: number
   sma200: number
   golden_cross: boolean

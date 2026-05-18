@@ -17,6 +17,13 @@ import type { ChartData, NewsItem, Filing, Recommendation, AIAnalysis } from '..
 
 type Resolution = 'D' | 'W' | 'M'
 
+function fmtCap(cap: number): string {
+  if (cap >= 1e12) return `$${(cap / 1e12).toFixed(1)}T`
+  if (cap >= 1e9)  return `$${(cap / 1e9).toFixed(1)}B`
+  if (cap >= 1e6)  return `$${(cap / 1e6).toFixed(0)}M`
+  return `$${cap.toFixed(0)}`
+}
+
 function sentimentCategory(score: number) {
   if (score >= 0.75) return { text: 'Positive',  color: 'text-emerald-400', bg: 'border-emerald-800/40 bg-emerald-950/20' }
   if (score >= 0.58) return { text: 'Neutral+',  color: 'text-sky-400',     bg: 'border-sky-800/40 bg-sky-950/20' }
@@ -124,7 +131,19 @@ export default function StockDetail() {
             <h1 className="text-2xl font-bold text-white">{t}</h1>
             {rec && <ScoreBadge score={rec.composite_score} recommendation={rec.recommendation} />}
           </div>
-          {rec && <p className="text-sm text-slate-400">{rec.name} · {rec.sector}</p>}
+          {rec && (
+            <div className="flex items-center gap-2 flex-wrap">
+              <p className="text-sm text-slate-400">{rec.name} · {rec.sector}</p>
+              {rec.market_cap > 0 && (
+                <span className="text-sm text-slate-500">{fmtCap(rec.market_cap)}</span>
+              )}
+              {rec.eps_ttm !== 0 && (
+                <span className={`text-sm ${rec.eps_ttm >= 0 ? 'text-slate-500' : 'text-red-400/80'}`}>
+                  EPS {rec.eps_ttm >= 0 ? '$' : '-$'}{Math.abs(rec.eps_ttm).toFixed(2)}
+                </span>
+              )}
+            </div>
+          )}
         </div>
         <button
           onClick={toggleWatchlist}

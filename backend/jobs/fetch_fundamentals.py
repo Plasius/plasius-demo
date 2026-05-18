@@ -23,6 +23,7 @@ def _fetch_yf_info(ticker: str) -> dict:
             "ps_ttm": float(info.get("priceToSalesTrailing12Months") or 0),
             "pb_ttm": float(info.get("priceToBook") or 0),
             "gross_margin": float(info.get("grossMargins") or 0),
+            "eps_ttm": float(info.get("trailingEps") or 0),
             "sector": info.get("sector") or "",
             "industry": info.get("industry") or "",
             "name": long_name,
@@ -103,6 +104,7 @@ async def fetch_fundamentals_job() -> None:
                 fund.ps_ttm = info["ps_ttm"]
                 fund.pb_ttm = info["pb_ttm"]
                 fund.gross_margin = info["gross_margin"]
+                fund.eps_ttm = info["eps_ttm"]
                 fund.updated_at = datetime.utcnow()
 
                 # Always update profile metadata from yfinance (more accurate than Finnhub)

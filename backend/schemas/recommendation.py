@@ -21,6 +21,8 @@ class RecommendationSchema(BaseModel):
     earnings_time: Optional[str]
     pe_ttm: float
     ps_ttm: float
+    eps_ttm: float
+    market_cap: float
     sma50: float
     sma200: float
     golden_cross: bool
