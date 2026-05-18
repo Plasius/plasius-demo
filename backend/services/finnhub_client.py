@@ -6,7 +6,8 @@ BASE = "https://finnhub.io/api/v1"
 
 
 async def _get(path: str, params: dict) -> dict | list:
-    await finnhub_limiter.acquire()
+    if finnhub_limiter is not None:
+        await finnhub_limiter.acquire()
     params["token"] = settings.finnhub_api_key
     async with httpx.AsyncClient(timeout=15) as client:
         r = await client.get(f"{BASE}{path}", params=params)

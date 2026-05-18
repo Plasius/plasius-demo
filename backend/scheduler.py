@@ -23,5 +23,5 @@ def register_jobs() -> None:
     scheduler.add_job(fetch_news_job, IntervalTrigger(hours=6), id="fetch_news", max_instances=1)
     scheduler.add_job(fetch_earnings_job, CronTrigger(hour=6, minute=30), id="fetch_earnings", max_instances=1)
     scheduler.add_job(fetch_filings_job, CronTrigger(hour=8, minute=0), id="fetch_filings", max_instances=1)
-    scheduler.add_job(run_ai_analysis_job, CronTrigger(hour=3, minute=0), id="run_ai_analysis", max_instances=1)
+    scheduler.add_job(run_ai_analysis_job, CronTrigger(hour=9, minute=30), id="run_ai_analysis", max_instances=1)
     scheduler.add_job(evaluate_alerts_job, IntervalTrigger(minutes=2), id="evaluate_alerts", max_instances=1)
