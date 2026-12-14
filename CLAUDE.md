@@ -24,7 +24,7 @@ ssh -i ~/.ssh/your-key.pem ubuntu@your-server.example.com
 ## Local Codebase
 
 ```
-/Users/plasius/Desktop/plasius/
+./
 ├── backend/          Python FastAPI backend
 ├── frontend/         React + Vite + TypeScript frontend
 ├── .env              API keys (not committed)
@@ -39,7 +39,7 @@ ssh -i ~/.ssh/your-key.pem ubuntu@your-server.example.com
 ```bash
 # 1. Deploy backend changes
 rsync -az -e "ssh -i ~/.ssh/your-key.pem" \
-  /Users/plasius/Desktop/plasius/backend/ \
+  ./backend/ \
   ubuntu@your-server.example.com:/opt/plasius/backend/
 
 # 2. Restart backend
@@ -47,9 +47,9 @@ ssh -i ~/.ssh/your-key.pem ubuntu@your-server.example.com \
   "sudo systemctl restart plasius-backend && sleep 3 && systemctl is-active plasius-backend"
 
 # 3. Deploy frontend (build first)
-cd /Users/plasius/Desktop/plasius/frontend && npm run build
+cd ./frontend && npm run build
 rsync -az --delete -e "ssh -i ~/.ssh/your-key.pem" \
-  /Users/plasius/Desktop/plasius/frontend/dist/ \
+  ./frontend/dist/ \
   ubuntu@your-server.example.com:/opt/plasius/frontend/dist/
 ```
 
@@ -178,12 +178,12 @@ fetch_fundamentals_job()
 ## Frontend Dev (local)
 
 ```bash
-cd /Users/plasius/Desktop/plasius/frontend
-npm run dev    # starts at http://localhost:5173, proxies API to EC2
+cd ./frontend
+npm run dev    # starts at http://localhost:5173, proxies /api and /ws to localhost:8000
 npm run build  # production build → dist/
 ```
 
-The `vite.config.ts` proxy points to the EC2 API, so local dev hits the live backend.
+The `vite.config.ts` proxy points to the local backend (`uvicorn` on port 8000).
 
 ---
 
