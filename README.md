@@ -24,7 +24,7 @@
 Needs Python 3.11+ and Node.js 18+.
 
 ```bash
-git clone <this repo> && cd plasius
+git clone https://github.com/Plasius/plasius-demo.git && cd plasius-demo
 cp .env.example .env            # keys are optional; leave them empty to run on Yahoo data only
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
