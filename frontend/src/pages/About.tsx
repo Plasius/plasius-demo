@@ -142,17 +142,21 @@ export default function About() {
           <p>Every stock that has at least <strong className="text-slate-200">200 daily price bars</strong> (the minimum needed for SMA-200) receives a composite score:</p>
 
           <div className="mt-3 rounded-lg bg-slate-950 p-3 font-mono text-xs text-slate-300 space-y-1.5">
-            <div>composite = <span className="text-indigo-400">0.65</span> × trend + <span className="text-amber-400">0.35</span> × valuation</div>
+            <div>composite = <span className="text-indigo-400">0.35</span> × trend + <span className="text-amber-400">0.25</span> × valuation + <span className="text-emerald-400">0.25</span> × news + <span className="text-sky-400">0.15</span> × filing</div>
             <div className="mt-2 text-slate-500">— trend score —</div>
-            <div>golden_cross = SMA50 {'>'} SMA200 ? 1.0 : 0.0</div>
-            <div>slope = linear regression of SMA50 over 63 days</div>
-            <div>trend = 0.5 × golden_cross + 0.5 × slope_norm</div>
+            <div>cross = days since SMA50 crossed above SMA200: ≤ 90 → 1.0, ≤ 252 → 0.65, ≤ 504 → 0.30, older → 0.10, none → 0</div>
+            <div>slope = linear regression of SMA50 over 63 days, scaled −0.2 %/day → 0 … +0.5 %/day → 1</div>
+            <div>trend = 0.5 × cross + 0.5 × slope</div>
             <div className="mt-2 text-slate-500">— valuation score —</div>
             <div>pe_score = 1 - pe_ttm / (2 × sector_pe_median)</div>
             <div>ps_score = 1 - ps_ttm / (2 × sector_ps_median)</div>
             <div>valuation = 0.6 × pe_score + 0.4 × ps_score</div>
+            <div className="mt-2 text-slate-500">— news and filing scores —</div>
+            <div>news = average MarketAux sentiment of the last 3 articles, −1…+1 → 0…1</div>
+            <div>filing = Gemini SEC revenue trend: accelerating 0.9 · stable 0.6 · decelerating 0.3 · declining 0.1</div>
             <div className="mt-2 text-slate-500">— adjustments —</div>
             <div>earnings within 14 days → +0.05 bonus</div>
+            <div>no fundamentals → cap at 0.64</div>
             <div>overvalued (PE {'>'} 2× or PS {'>'} 3×) → cap at 0.45</div>
           </div>
 
@@ -170,8 +174,9 @@ export default function About() {
             ))}
           </div>
           <p className="mt-2 text-xs text-slate-500">
-            Stocks with no fundamentals yet receive a neutral valuation score (0.5) so they still
-            appear ranked by trend while yfinance data loads over the 2-day rotation.
+            Stocks with no fundamentals yet get a valuation score of 0.4 and are capped below Strong Buy,
+            so they still appear ranked while yfinance data loads over the 2-day rotation. Missing news
+            or filing summaries count as neutral (0.5).
           </p>
         </Section>
       </div>
